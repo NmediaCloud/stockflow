@@ -227,10 +227,15 @@ function indexVideos() {
 async function loadVideosFromSheet() {
     allVideos = [];
 
+    // LIVE CHECK: ?live=1 reads the Google Sheet directly (slower), so new rows can be checked
+    // right after they are pasted, before the gallery/snapshot is rebuilt and published.
+    const liveSheet = new URLSearchParams(location.search).get('live') === '1';
+    if (liveSheet) console.log('🟢 Live mode (?live=1): reading the Google Sheet directly, skipping the snapshot');
+
     // FAST PATH: static snapshot published with the site (same-origin CDN, gzipped,
     // ~5x smaller than the sheet CSV export). cache:'no-cache' revalidates via ETag,
     // so visitors always get fresh data right after a publish, at 304-speed otherwise.
-    try {
+    if (!liveSheet) try {
         const snap = await fetch('data/assets.json', { cache: 'no-cache' });
         if (snap.ok) {
             const data = await snap.json();
