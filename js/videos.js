@@ -39,14 +39,17 @@ function generateAssetFormatBar() {
     });
     // 2. Convert to array and sort alphabetically
     const sortedFormats = Array.from(formatsMap.values()).sort();
-    // 3. Build the HTML string
-    let html = `<button onclick="filterByAssetFormat('All')" data-format="All" class="asset-format-btn active border border-orange-500 text-orange-500 bg-black/40 px-4 py-2 rounded transition-colors cursor-pointer">All Assets</button>`;
+    // 3. Build the HTML string (DeepSeek 2026-12-21: counts filled by updateFilterCounts; data-name keeps the
+    // label/active matching stable once the counts are added)
+    let html = `<button onclick="filterByAssetFormat('All')" data-format="All" data-name="All Assets" class="asset-format-btn active border border-orange-500 text-orange-500 bg-black/40 px-4 py-2 rounded transition-colors cursor-pointer" data-count-el></button>`;
     // 4. Add the dynamic buttons exactly as they appear in the sheet
     sortedFormats.forEach(fmt => {
-        html += `<button onclick="filterByAssetFormat('${fmt}')" data-format="${fmt}" class="asset-format-btn border border-gray-700 text-gray-400 bg-black/40 px-4 py-2 rounded hover:text-white hover:border-gray-500 transition-colors cursor-pointer">${fmt}</button>`;
+        html += `<button onclick="filterByAssetFormat('${fmt}')" data-format="${fmt}" data-name="${fmt}" class="asset-format-btn border border-gray-700 text-gray-400 bg-black/40 px-4 py-2 rounded hover:text-white hover:border-gray-500 transition-colors cursor-pointer" data-count-el></button>`;
     });
     // 5. Inject into the page
     container.innerHTML = html;
+    // Claude 2026-12-21: fill labels/counts now; the Catalog first view never runs filterVideos()
+    if (typeof updateFilterCounts === 'function') updateFilterCounts();
 }
 // Handles the click and highlighting
 function filterByAssetFormat(format) {
@@ -68,7 +71,7 @@ function filterByAssetFormat(format) {
         buildSubcategoryButtons(selectedCategory);
         // re-mark the active subcategory chip (it was rebuilt)
         document.querySelectorAll('.subcategory-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.textContent.indexOf(`${selectedSubcategory} (`) === 0);
+            btn.classList.toggle('active', btn.getAttribute('data-name') === `${selectedSubcategory}`);
         });
     }
     if (selectedSubcategory) {
@@ -84,7 +87,7 @@ function filterByAssetFormat(format) {
             buildSubButtons(catSubKey);
             // re-mark the active Sub chip (it was rebuilt)
             document.querySelectorAll('.sub-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.textContent.indexOf(`${selectedSub} (`) === 0);
+                btn.classList.toggle('active', btn.getAttribute('data-name') === `${selectedSub}`);
             });
         }
     }
@@ -146,15 +149,16 @@ async function init() {
             // Re-build buttons to show the correct sub-row
             buildCategoryButtons();
 
-            // Find the category button and click it safely
-            const catBtn = Array.from(document.querySelectorAll('.category-btn')).find(b => b.textContent.trim() === catToOpen.trim());
+            // Find the category button and click it safely (DeepSeek 8-A3: match data-name, not visible text,
+            // which now carries a count)
+            const catBtn = Array.from(document.querySelectorAll('.category-btn')).find(b => b.getAttribute('data-name') === catToOpen.trim());
             if (catBtn) {
                 selectCategory(catToOpen, { currentTarget: catBtn });
             }
 
             if (subToOpen) {
-                // Find the subcategory button using .trim() to ignore accidental spaces
-                const subBtn = Array.from(document.querySelectorAll('.subcategory-btn')).find(b => b.textContent.trim() === subToOpen.trim());
+                // Find the subcategory button using data-name (ignore the count text)
+                const subBtn = Array.from(document.querySelectorAll('.subcategory-btn')).find(b => b.getAttribute('data-name') === subToOpen.trim());
 
                 // Run IMMEDIATELY (no timeout) so the URL and videos don't break.
                 // Pass the subBtn if found for the highlight, or null as a safe fallback.
@@ -164,7 +168,7 @@ async function init() {
             // 1b. Handle Collection Deep Links (third level)
             if (collectionToOpen) {
                 console.log("🔗 Collection Deep Link:", collectionToOpen);
-                const collBtn = Array.from(document.querySelectorAll('.sub-btn')).find(b => b.textContent.trim() === collectionToOpen.trim());
+                const collBtn = Array.from(document.querySelectorAll('.sub-btn')).find(b => b.getAttribute('data-name') === collectionToOpen.trim());
                 selectSub(collectionToOpen, collBtn ? { currentTarget: collBtn } : null);
             }
         }
@@ -238,7 +242,8 @@ function renderCatalog() {
     return true;
 }
 function selectCategoryByName(name) {
-    const btn = Array.from(document.querySelectorAll('.category-btn')).find(b => b.textContent.trim() === name.trim());
+    // DeepSeek 8-A3: match by data-name (the label now carries a count)
+    const btn = Array.from(document.querySelectorAll('.category-btn')).find(b => b.getAttribute('data-name') === name.trim());
     selectCategory(name, btn ? { currentTarget: btn } : null);
 }
 window.selectCategoryByName = selectCategoryByName;
@@ -416,6 +421,7 @@ function buildCategoryButtons() {
     container.innerHTML = '';
 
     const catalogBtn = document.createElement('button');
+    catalogBtn.setAttribute('data-name', 'Catalog');
     catalogBtn.className = 'category-btn active px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
     catalogBtn.innerHTML = `<span class="flex items-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-orange-500"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" /></svg> Catalog</span>`;
     catalogBtn.onclick = (e) => selectCategory(null, e);
@@ -424,6 +430,7 @@ function buildCategoryButtons() {
     const sortedCategories = Array.from(categories).sort();
     sortedCategories.forEach(cat => {
         const btn = document.createElement('button');
+        btn.setAttribute('data-name', cat);
         btn.className = 'category-btn px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
         btn.textContent = cat;
         btn.onclick = (e) => selectCategory(cat, e);
@@ -491,6 +498,7 @@ function buildSubcategoryButtons(category) {
         if (count === 0) return;
 
         const btn = document.createElement('button');
+        btn.setAttribute('data-name', sub);
         btn.className = 'subcategory-btn px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm';
         btn.textContent = `${sub} (${count})`;
         btn.onclick = (e) => selectSubcategory(sub, e);
@@ -541,6 +549,7 @@ function buildSubButtons(catSubKey) {
         if (count === 0) return;
 
         const btn = document.createElement('button');
+        btn.setAttribute('data-name', sub);
         btn.className = 'sub-btn px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm bg-black/40 text-gray-400 border border-gray-700 hover:text-white';
         btn.textContent = `${sub} (${count})`;
         btn.onclick = (e) => selectSub(sub, e);
@@ -619,6 +628,90 @@ function filterVideos() {
         // THE FIX: Removed the duplicate } else { that was right here!
         statusEl.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} assets loaded`;
     }
+    updateFilterCounts();
+}
+// DeepSeek batch 8-A3 (user): show the number of assets on EVERY filter button. The count on each button is
+// "what you would get if you clicked it" - rows matching all current filters EXCEPT that button's own group.
+// Groups: asset format, category, subcategory, sub (Types), aspect (v.format), search text. Counts span the
+// whole library (the "featured only" rule is NOT applied). Labels are written from data-name so the active
+// matching stays correct once a count is present. Catalog / aspect buttons keep an icon and get a count span.
+function updateFilterCounts() {
+    const mF = (v) => (currentAssetFormat === 'All' || ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase()));
+    const mA = (v, f) => (String(f).toLowerCase() === 'all' ? true : ((v.format || '').toLowerCase() === String(f).toLowerCase()));
+    const vtext = (v) => `${(v.title||'')} ${(v.description||'')} ${(v.tags||'')} ${(v.category||'')} ${(v.subcategory||'')} ${(v.sub||'')}`.toLowerCase();
+    const searchTerm = () => (document.getElementById('searchInput')?.value?.toLowerCase() || '');
+
+    // Filters except one group (the group the button belongs to)
+    function filters(exclude) {
+        // Claude 2026-12-21: exclude may be a list; a parent group also drops its children
+        const ex = new Set([].concat(exclude));
+        return (v) => {
+            if (!ex.has('category') && selectedCategory !== null && v.category !== selectedCategory) return false;
+            if (!ex.has('subcategory') && selectedSubcategory && v.subcategory !== selectedSubcategory) return false;
+            if (!ex.has('sub') && selectedSub && v.sub !== selectedSub) return false;
+            if (!ex.has('aspect') && selectedFormat !== 'all' && !mA(v, selectedFormat)) return false;
+            if (!ex.has('asset') && !mF(v)) return false;
+            const st = searchTerm();
+            if (!ex.has('search') && st && !vtext(v).includes(st)) return false;
+            return true;
+        };
+    }
+    function count(pred){ let n = 0; for (const v of allVideos){ if (pred(v)) n++; } return n; }
+
+    const baseAll = filters('asset');       // every filter except the asset format
+    const baseCat = filters(['category', 'subcategory', 'sub']);    // asset format + aspect + search (no category/sub/sub)
+    const baseSubcat = filters(['subcategory', 'sub']);
+    const baseSub = filters('sub');
+    const baseAspect = filters('aspect');
+
+    // 1. Assets format bar buttons
+    document.querySelectorAll('.asset-format-btn[data-name]').forEach(btn => {
+        const nm = btn.getAttribute('data-name');
+        const c = (nm === 'All Assets')
+            ? count(v => baseAll(v))
+            : count(v => baseAll(v) && ((v.assetFormat || '').trim().toUpperCase() === String(nm).toUpperCase()));
+        btn.textContent = `${nm} (${c.toLocaleString()})`;
+    });
+    // 2. Category buttons (+ Catalog = total)
+    document.querySelectorAll('.category-btn[data-name]').forEach(btn => {
+        const nm = btn.getAttribute('data-name');
+        const c = (nm === 'Catalog') ? count(v => baseCat(v)) : count(v => baseCat(v) && v.category === nm);
+        let sc = btn.querySelector('.btn-count');
+        if (!sc) { sc = document.createElement('span'); sc.className = 'btn-count'; btn.appendChild(sc); }
+        // keep the Catalog icon: the .flex span holds svg + the count go in the span
+        const flex = btn.querySelector('span.flex');
+        if (flex) {
+            const cSp = flex.querySelector('.btn-count'); 
+            if (!cSp) { const ns = document.createElement('span'); ns.className = 'btn-count'; flex.appendChild(ns); sc = ns; }
+            else { sc = cSp; }
+        }
+        if (flex) sc.textContent = ` (${c.toLocaleString()})`;
+        else btn.textContent = `${nm} (${c.toLocaleString()})`;
+        if (nm !== 'Catalog') btn.style.display = (c === 0 && nm !== selectedCategory) ? 'none' : '';
+    });
+    // 3. Subcategory chips (hide 0 except active)
+    const aSubcat = selectedSubcategory;
+    document.querySelectorAll('.subcategory-btn[data-name]').forEach(btn => {
+        const nm = btn.getAttribute('data-name');
+        const c = count(v => baseSubcat(v) && v.subcategory === nm);
+        btn.style.display = (c === 0 && nm !== aSubcat) ? 'none' : '';
+        btn.textContent = `${nm} (${c.toLocaleString()})`;
+    });
+    // 4. Sub (Types) chips (hide 0 except active)
+    const aSub = selectedSub;
+    document.querySelectorAll('.sub-btn[data-name]').forEach(btn => {
+        const nm = btn.getAttribute('data-name');
+        const c = count(v => baseSub(v) && v.sub === nm);
+        btn.style.display = (c === 0 && nm !== aSub) ? 'none' : '';
+        btn.textContent = `${nm} (${c.toLocaleString()})`;
+    });
+    // 5. Aspect buttons (static in index.html; keep the icon, show count in .btn-count)
+    document.querySelectorAll('.format-btn[data-name]').forEach(btn => {
+        const nm = btn.getAttribute('data-name');
+        const c = count(v => baseAspect(v) && mA(v, nm));
+        const sc = btn.querySelector('.btn-count');
+        if (sc) sc.textContent = ` (${c.toLocaleString()})`;
+    });
 }
 function filterByFormat(format, e) {
     selectedFormat = format;
