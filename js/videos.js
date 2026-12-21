@@ -61,6 +61,36 @@ function filterByAssetFormat(format) {
             btn.classList.add('border-gray-700', 'text-gray-400');
         }
     });
+    // DeepSeek 2026-12-21 (user): rebuild the chip counts for the newly chosen format and re-mark the active
+    // selection, clearing it if it now has 0 rows. If no category is chosen (Catalog view), re-render catalog
+    // totals with format-aware counts. Then re-filter the grid.
+    if (selectedCategory !== null) {
+        buildSubcategoryButtons(selectedCategory);
+        // re-mark the active subcategory chip (it was rebuilt)
+        document.querySelectorAll('.subcategory-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.indexOf(`${selectedSubcategory} (`) === 0);
+        });
+    }
+    if (selectedSubcategory) {
+        const cnt = allVideos.filter(v => v.category === selectedCategory && v.subcategory === selectedSubcategory
+            && matchesAssetFormat(v)).length;
+        if (cnt === 0) {
+            selectedSubcategory = null;
+            selectedSub = null;
+            const subSection = document.getElementById('subSection');
+            if (subSection) subSection.classList.add('hidden');
+        } else {
+            const catSubKey = `${selectedCategory}|${selectedSubcategory}`;
+            buildSubButtons(catSubKey);
+            // re-mark the active Sub chip (it was rebuilt)
+            document.querySelectorAll('.sub-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.indexOf(`${selectedSub} (`) === 0);
+            });
+        }
+    }
+    if (selectedCategory === null) {
+        if (typeof renderCatalog === 'function') renderCatalog();
+    }
     // CRITICAL FIX: Directly call your master rendering function!
     filterVideos();
 }
@@ -169,6 +199,8 @@ function buildCatalogFromVideos() {
     const map = new Map();
     allVideos.forEach(v => {
         if (!v.category) return;
+        // DeepSeek 2026-12-21 (user): catalog counts follow the chosen format.
+        if (!matchesAssetFormat(v)) return;
         if (!map.has(v.category)) map.set(v.category, { name: v.category, cover: v.thumbnail, count: 0 });
         const c = map.get(v.category);
         c.count++;
@@ -178,7 +210,9 @@ function buildCatalogFromVideos() {
 }
 function renderCatalog() {
     const grid = document.getElementById('video-grid');
-    const data = (catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
+    // DeepSeek 2026-12-21 (user): when a specific format is chosen the catalog tiles must show format-aware
+    // counts, so rebuild from the live videos (the cached snapshot is used only for the 'All' view).
+    const data = (currentAssetFormat === 'All' && catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
     if (!data || !data.length) return false;
     grid.innerHTML = data.map(c => `
         <div class="group cursor-pointer" onclick="selectCategoryByName('${c.name.replace(/'/g, "\\'")}')">
@@ -452,7 +486,9 @@ function buildSubcategoryButtons(category) {
 
     const sortedSubs = Array.from(subcategories[category]).sort();
     sortedSubs.forEach(sub => {
-        const count = allVideos.filter(v => v.category === category && v.subcategory === sub).length;
+        // DeepSeek 2026-12-21 (user): count only rows in the chosen format; hide chips with 0 in it.
+        const count = allVideos.filter(v => v.category === category && v.subcategory === sub && matchesAssetFormat(v)).length;
+        if (count === 0) return;
 
         const btn = document.createElement('button');
         btn.className = 'subcategory-btn px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm';
@@ -498,9 +534,15 @@ function buildSubButtons(catSubKey) {
 
     const sortedSubs = Array.from(subs[catSubKey]).sort();
     sortedSubs.forEach(sub => {
+        // DeepSeek 2026-12-21 (user): show the count in the chosen format and hide 0-count subs, matching the
+        // sub within selectedCategory + selectedSubcategory exactly as filterVideos() does.
+        const count = allVideos.filter(v => v.category === selectedCategory && v.subcategory === selectedSubcategory
+            && v.sub === sub && matchesAssetFormat(v)).length;
+        if (count === 0) return;
+
         const btn = document.createElement('button');
         btn.className = 'sub-btn px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm bg-black/40 text-gray-400 border border-gray-700 hover:text-white';
-        btn.textContent = sub;
+        btn.textContent = `${sub} (${count})`;
         btn.onclick = (e) => selectSub(sub, e);
         container.appendChild(btn);
     });
@@ -529,6 +571,13 @@ function selectSub(sub, e) {
 
     filterVideos();
 }
+// DeepSeek 2026-12-21 (user): All matches every asset; otherwise a case-insensitive compare of the asset's
+// format against the chosen All / Jpeg (High Res) / Mp4 (High Res) filter. Used everywhere a count or a row
+// must respect the chosen format, so chip / Sub / catalog counts follow the filter.
+function matchesAssetFormat(v) {
+    if (currentAssetFormat === 'All') return true;
+    return ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase());
+}
 function filterVideos() {
     const searchTerm = document.getElementById('searchInput')?.value?.toLowerCase() || '';
 
@@ -545,7 +594,7 @@ function filterVideos() {
         if (selectedSub && video.sub !== selectedSub) return false;
         if (selectedFormat !== 'all' && video.format !== selectedFormat) return false;
 
-        if (currentAssetFormat !== 'All' && (!video.assetFormat || video.assetFormat.toUpperCase() !== currentAssetFormat.toUpperCase())) return false;
+        if (!matchesAssetFormat(video)) return false;
 
         if (searchTerm) {
             const searchableText = `${video.title} ${video.description} ${video.tags} ${video.category} ${video.subcategory} ${video.sub}`.toLowerCase();
