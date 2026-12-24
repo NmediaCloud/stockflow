@@ -54,6 +54,12 @@
   .btn-ghost { border:1px solid var(--line); color:var(--h3); background:var(--surface); }
   .btn-ghost:hover { border-color:var(--brand); color:var(--brand); }
   header.top .btn { padding:9px 14px; font-size:13px; }
+  .top-nav { display:flex; align-items:center; gap:18px; }
+  .top-nav a.navlink { font:600 14px Inter, system-ui; color:var(--h3); text-decoration:none; }
+  .top-nav a.navlink:hover { color:var(--brand); }
+  .help-link { display:inline-flex; align-items:center; padding:12px 4px; font:600 14px Inter, system-ui; color:var(--brand); text-decoration:none; }
+  .help-link:hover { text-decoration:underline; }
+  @media (max-width:560px){ header.top .btn { display:none; } .top-nav { gap:14px; } }
 
   /* Hero */
   .hero { padding:56px 0 64px; border-top:0; }
@@ -145,7 +151,11 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="/"><img src="/assets/logo_SF.webp" alt="" onerror="this.style.display='none'"><span>Stockflow<em>.media</em></span></a>
-    <a class="btn btn-solid" href="/">Browse the library</a>
+    <nav class="top-nav">
+      <a class="navlink" href="/gallery/">Gallery</a>
+      <a class="navlink" href="https://help.stockflow.media/" target="_blank" rel="noopener">Help</a>
+      <a class="btn btn-solid" href="/">Browse the library</a>
+    </nav>
   </div>
 </header>
 
@@ -160,7 +170,7 @@
       <p class="lede">Stockflow.media is a professionally curated library of royalty-free 8K images and 4K videos. Licensing a finished asset costs less than generating a new one, takes minutes instead of hours, and doesn't spend fresh compute every time someone needs a picture.</p>
       <div class="cta-row">
         <a class="btn btn-solid" href="/">Browse the library</a>
-        <a class="btn btn-ghost" href="/gallery/">See the gallery</a>
+        <a class="help-link" href="https://help.stockflow.media/" target="_blank" rel="noopener">How it works: read the help guide &rarr;</a>
       </div>
     </div>
     <div>
@@ -248,7 +258,7 @@
 <footer>
   <div class="wrap">
     <span>© Stockflow.media · A product of Nmedia Services, Toronto</span>
-    <span><a href="/">Library</a> · <a href="/gallery/">Gallery</a> · <a href="https://help.stockflow.media/license/" target="_blank" rel="noopener">Licence</a></span>
+    <span><a href="/">Library</a> · <a href="/gallery/">Gallery</a> · <a href="https://help.stockflow.media/" target="_blank" rel="noopener">Help</a> · <a href="https://help.stockflow.media/license/" target="_blank" rel="noopener">Licence</a></span>
   </div>
 </footer>
 
