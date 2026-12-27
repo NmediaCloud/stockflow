@@ -104,6 +104,122 @@ function filterByAssetFormat(format) {
     filterVideos();
 }
 // ===============================
+// ---- SEARCH (Claude 2026-12-27, user, FT-4) ----
+// Whole words in any order, best matches first. "cat" no longer finds "catering", "cake chocolate" finds chocolate cake.
+// Fallbacks: beginnings of words (while typing), then assets with only some of the words, marked as "closest results".
+const SEARCH_SKIP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'by']);
+let searchState = { query: null, words: [], hits: null, exact: true };
+function searchWords(text) {
+    return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+function searchTexts(v) {
+    if (!v._st) {
+        const line = (...parts) => ` ${searchWords(parts.join(' ')).join(' ')} `;
+        const name = line(v.seo_title, v.sub);
+        const main = name + line(v.description, v.category, v.subcategory);
+        // not enumerable: the asset object itself stays as loaded
+        Object.defineProperty(v, '_st', { value: [name, main, main + line(v.title, v.tags, v.id), line(v.title, v.id)] });
+    }
+    return v._st;
+}
+function runSearch(query) {
+    if (searchState.query === query && searchState.count === allVideos.length) return searchState;
+    let words = searchWords(query);
+    const useful = words.filter(w => !SEARCH_SKIP.has(w));
+    if (useful.length) words = useful;
+    const st = { query, count: allVideos.length, words, hits: null, exact: true };
+    if (words.length) {
+        // one word in its usual forms: cake, cakes / dishes, dish / berries, berry
+        const forms = words.map(w => {
+            const f = new Set([w, w + 's', w + 'es']);
+            if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) f.add(w.slice(0, -1));
+            if (w.length > 4 && w.endsWith('es')) f.add(w.slice(0, -2));
+            if (w.length > 4 && w.endsWith('ies')) f.add(w.slice(0, -3) + 'y');
+            if (w.length > 3 && w.endsWith('y')) f.add(w.slice(0, -1) + 'ies');
+            return Array.from(f);
+        });
+        const whole = (text, i) => forms[i].some(f => text.includes(` ${f} `));
+        const start = (text, i) => text.includes(` ${words[i]}`);
+        const phrase = ` ${words.join(' ')} `;        // an old Sheet name or a File_ID, typed in full
+        const collect = (test) => {
+            const hits = new Map();
+            let strong = false;
+            for (const v of allVideos) {
+                const t = searchTexts(v);
+                if (!words.every((w, i) => test(t[2], i))) continue;
+                const score = (words.every((w, i) => test(t[0], i)) || t[3].includes(phrase)) ? 3 : words.every((w, i) => test(t[1], i)) ? 2 : 1;
+                if (score > 1) strong = true;
+                hits.set(v, score);
+            }
+            return { hits, strong };
+        };
+        let r = collect(whole);
+        // nothing with the whole words: the visitor may still be typing
+        if (!r.hits.size && words[words.length - 1].length > 2) r = collect((t, i) => whole(t, i) || (i === words.length - 1 && start(t, i)));
+        st.hits = r.hits;
+        st.exact = r.strong;             // found only in the tags = related, not what was asked for
+        if (!r.hits.size && words.length > 1) {
+            const some = new Map();
+            let top = 0;
+            for (const v of allVideos) {
+                const t = searchTexts(v);
+                const n = words.filter((w, i) => whole(t[0], i)).length;   // titles only: descriptions gave odd matches
+                if (n) { some.set(v, n); top = Math.max(top, n); }
+            }
+            some.forEach((n, v) => { if (n < top) some.delete(v); });
+            st.hits = some;
+        }
+    }
+    searchState = st;
+    return st;
+}
+function currentSearch() { return (document.getElementById('searchInput')?.value || '').trim().toLowerCase(); }
+// Line above the results when nothing (or only something related) was found, with the categories we do cover
+function showSearchNote() {
+    const note = document.getElementById('searchNote');
+    if (!note) return;
+    const s = searchState;
+    const q = currentSearch();
+    if (!q || !s.words.length || (s.exact && s.hits.size)) { note.classList.add('hidden'); note.innerHTML = ''; return; }
+    const line = document.createElement('p');
+    line.className = 'search-note-line';
+    line.textContent = `No exact match for "${document.getElementById('searchInput').value.trim()}".` + (filteredVideos.length ? ' Closest results:' : '');
+    const cats = document.createElement('div');
+    cats.className = 'search-note-cats';
+    const label = document.createElement('span');
+    label.textContent = 'We cover:';
+    cats.appendChild(label);
+    Array.from(categories).sort().forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = c;
+        b.onclick = () => { document.getElementById('searchInput').value = ''; selectCategoryByName(c); goToResults(); };
+        cats.appendChild(b);
+    });
+    note.replaceChildren(line, cats);
+    note.classList.remove('hidden');
+}
+// Search button and Enter: bring the first results into view, below the fixed bars
+function goToResults() {
+    const target = document.getElementById('status-text');
+    if (!target) return;
+    let top = 0;
+    ['nav', '#offerBanner'].forEach(sel => {
+        const el = document.querySelector(sel);
+        if (el && getComputedStyle(el).position === 'fixed' && el.offsetHeight) top = Math.max(top, el.getBoundingClientRect().bottom);
+    });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - top - 12, behavior: calm ? 'auto' : 'smooth' });
+}
+function submitSearch() {
+    const input = document.getElementById('searchInput');
+    if (!input.value.trim()) { input.focus(); return; }
+    input.blur();          // closes the phone keyboard
+    if (!allVideos.length) return;
+    filterVideos();
+    goToResults();
+}
+window.submitSearch = submitSearch;
 // Links in older blog and social posts use names the site does not have (?cat=Biriyani, "Food Beverage").
 // When a link matches no asset, look it up in data/old_links.json, then compare names ignoring upper/lower
 // case (help site buttons write "Bokeh Gold Dots" for "Bokeh Gold dots"), and open the right place.
@@ -257,6 +373,7 @@ function buildCatalogFromVideos() {
 }
 function renderCatalog() {
     const grid = document.getElementById('video-grid');
+    document.getElementById('searchNote')?.classList.add('hidden');
     // DeepSeek 2026-12-21 (user): when a specific format is chosen the catalog tiles must show format-aware
     // counts, so rebuild from the live videos (the cached snapshot is used only for the 'All' view).
     const data = (currentAssetFormat === 'All' && catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
@@ -631,7 +748,8 @@ function matchesAssetFormat(v) {
     return ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase());
 }
 function filterVideos() {
-    const searchTerm = document.getElementById('searchInput')?.value?.toLowerCase() || '';
+    const searchTerm = currentSearch();
+    const search = searchTerm ? runSearch(searchTerm) : null;
 
     filteredVideos = allVideos.filter(video => {
         // No category picked: show featured only, EXCEPT when searching,
@@ -648,13 +766,11 @@ function filterVideos() {
 
         if (!matchesAssetFormat(video)) return false;
 
-        if (searchTerm) {
-            const searchableText = `${video.title} ${video.seo_title || ''} ${video.description} ${video.tags} ${video.category} ${video.subcategory} ${video.sub}`.toLowerCase();
-            if (!searchableText.includes(searchTerm)) return false;
-        }
+        if (search && search.hits && !search.hits.has(video)) return false;
 
         return true;
     });
+    if (search && search.hits) filteredVideos.sort((a, b) => search.hits.get(b) - search.hits.get(a));
 
     currentLoadIndex = 0;
     displayedVideos = [];
@@ -671,6 +787,7 @@ function filterVideos() {
         // THE FIX: Removed the duplicate } else { that was right here!
         statusEl.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} assets loaded`;
     }
+    showSearchNote();
     updateFilterCounts();
 }
 // DeepSeek batch 8-A3 (user): show the number of assets on EVERY filter button. The count on each button is
@@ -681,8 +798,8 @@ function filterVideos() {
 function updateFilterCounts() {
     const mF = (v) => (currentAssetFormat === 'All' || ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase()));
     const mA = (v, f) => (String(f).toLowerCase() === 'all' ? true : ((v.format || '').toLowerCase() === String(f).toLowerCase()));
-    const vtext = (v) => `${(v.title||'')} ${(v.seo_title||'')} ${(v.description||'')} ${(v.tags||'')} ${(v.category||'')} ${(v.subcategory||'')} ${(v.sub||'')}`.toLowerCase();
-    const searchTerm = () => (document.getElementById('searchInput')?.value?.toLowerCase() || '');
+    const st = currentSearch();
+    const hits = st ? runSearch(st).hits : null;
 
     // Filters except one group (the group the button belongs to)
     function filters(exclude) {
@@ -694,8 +811,7 @@ function updateFilterCounts() {
             if (!ex.has('sub') && selectedSub && v.sub !== selectedSub) return false;
             if (!ex.has('aspect') && selectedFormat !== 'all' && !mA(v, selectedFormat)) return false;
             if (!ex.has('asset') && !mF(v)) return false;
-            const st = searchTerm();
-            if (!ex.has('search') && st && !vtext(v).includes(st)) return false;
+            if (!ex.has('search') && hits && !hits.has(v)) return false;
             return true;
         };
     }
@@ -821,7 +937,7 @@ function createVideoCard(video) {
                 <span class="absolute top-2 right-2 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow opacity-95 group-hover:opacity-100">License</span>
             </div>
             <div class="p-2.5">
-                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-2" title="${title}">${title}</h3>
+                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-3 sm:line-clamp-2" title="${title}">${title}</h3>
                 <div class="flex items-center justify-between mt-1.5">
                     <span class="text-[11.5px] text-gray-400">${video.resolution || ''}${ext}</span>
                     <span class="text-orange-500 font-bold text-sm">$${video.price}</span>
