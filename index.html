@@ -291,6 +291,9 @@
 
         /* Format + Dimensions rows: line on top, labels in one column */
         /* Claude 2026-12-27 (FT-4): "no exact match" line above the results */
+        #resultFormatBar { flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 13px; font-weight: 700; }
+        #resultFormatBar:not(.hidden) { display: flex; }
+        @media (max-width: 640px) { #resultFormatBar { gap: 6px; font-size: 12px; } #resultFormatBar .asset-format-btn { padding: 9px 9px !important; font-size: 12px !important; white-space: nowrap; } }
         .search-note-line { font-size: 16px; font-weight: 700; color: #3b332c; margin: 12px 0 8px; }
         .search-note-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #5b5048; }
         .search-note-cats button { border: 1px solid #b9480f; color: #8f3a0b; background: #fff; border-radius: 16px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
@@ -1592,6 +1595,8 @@ async function submitClaim(type) {
             Loading footage...
         </p>
         <div id="searchNote" class="hidden" role="status"></div>
+        <!-- N3: same Photos / Videos buttons again, right above the search results -->
+        <div id="resultFormatBar" class="hidden" role="group" aria-label="Show photos or videos"></div>
     </div>
 
     <main class="max-w-7xl mx-auto px-6 pb-16">
@@ -1914,12 +1919,12 @@ async function submitClaim(type) {
         <div style="background:rgba(217,119,6,0.1); border-left:4px solid #D97706; padding:15px; margin-bottom:20px; border-radius:4px;">
             <h3 style="color:#F59E0B; margin-top:0;"> Multiple Project Use</h3>
             <p style="margin:10px 0; color:#D1D5DB; line-height:1.7;">
-                Each purchase licenses the footage for <strong>one project/end-use</strong>. If you want to use 
-                the same footage in multiple different projects, best practice is to purchase it separately for each project.
+                Each purchase licenses the footage for <strong>one project/end-use</strong>. To use the same 
+                footage in another project, you need to buy it again.
             </p>
             <p style="margin:10px 0; color:#9CA3AF; line-height:1.7; font-size:14px;">
                 <strong>Example:</strong> If you purchase footage for a client's Instagram ad, and later want to use 
-                the same footage for a different client's YouTube video, you should purchase the footage again.
+                the same footage for a different client's YouTube video, you need to buy the footage again.
             </p>
         </div>
         
@@ -2080,7 +2085,7 @@ async function submitClaim(type) {
     <script src="js/config.js"></script>
     <script type="module" src="js/auth.js?v=2"></script>
     <script src="js/wallet.js?v=15"></script>
-    <script src="js/videos.js?v=17"></script>
+    <script src="js/videos.js?v=18"></script>
     <script src="js/modals.js?v=12"></script>
 
       <script>

@@ -230,10 +230,10 @@ def build_seo(r, cat, sub, kind, res):
     rlp = (rl + " ") if rl else ""
     if ai_desc:
         desc = (f"{ai_desc}. {rlp}Royalty-free {cat} stock {medium}, "
-                f"pay once, use forever, instant download from Stockflow.media.")
+                f"pay once, use forever in one project, instant download from Stockflow.media.")
     else:
         desc = (f"{subject}, {rlp}royalty-free {cat} stock {medium}. "
-                f"Pay once, use forever with an instant full-resolution download from Stockflow.media.")
+                f"Pay once, use forever in one project, with an instant full-resolution download from Stockflow.media.")
 
     # Keywords — AI vision tags first, then structured taxonomy terms, deduped.
     raw = [k.strip() for k in re.split(r"[,;]", ai_tags) if k.strip()]
@@ -547,7 +547,7 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
     <h1>{esc(a['title'])}</h1>
     <p class="lead">{esc(a['desc'] or a['title'])}</p>
     <a class="g-buy" id="buyBtn" href="{esc(a['buy'])}">License this {('clip' if a['video'] else 'image')}{price_line}</a>
-    <p class="g-note">Royalty-free · pay once, use forever · instant full-resolution download ·
+    <p class="g-note">Royalty-free · pay once, use forever in one project · instant full-resolution download ·
     <a href="{LICENSE_URL}" onclick="shopOpen('license');return false;">license terms</a></p>
     <table class="g-meta">{meta_rows}</table>
     <p class="g-note">Browse more: <a href="{esc(sub_url)}">{esc(sub)}</a> · <a href="{esc(cat_url)}">{esc(cat)}</a></p>
@@ -724,7 +724,7 @@ def build(tree):
             sub_tiles.append(tile(sub, sub_url, scover, len(assets), "collection"))
         body = (f"<h1>{esc(cat)}, Stock Images &amp; Footage</h1>"
                 f'<p class="lead">Browse {len(cat_assets):,} royalty-free {esc(cat)} assets across '
-                f'{len(subs)} collections. Every asset is licensed once, used forever, instant download at Stockflow.media.</p>'
+                f'{len(subs)} collections. Pay once, use forever in one project. Instant download at Stockflow.media.</p>'
                 f'<div class="g-grid">{"".join(sub_tiles)}</div>')
         pg = page_shell(
             title=f"{cat} Stock Images & Footage, Royalty-Free | Stockflow.media",

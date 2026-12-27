@@ -60,6 +60,8 @@ function generateAssetFormatBar() {
     });
     // 5. Inject into the page
     container.innerHTML = html;
+    const besideResults = document.getElementById('resultFormatBar');
+    if (besideResults) besideResults.innerHTML = html;
     // Claude 2026-12-21: fill labels/counts now; the Catalog first view never runs filterVideos()
     if (typeof updateFilterCounts === 'function') updateFilterCounts();
 }
@@ -117,6 +119,12 @@ const SEARCH_SKIP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'a
 // Same meaning in a search (both ways); the word the visitor typed is always ranked first
 const SEARCH_SAME = [['cosmetics', 'makeup'], ['laptop', 'computer'], ['drone', 'aerial'], ['gym', 'fitness']];
 const SEARCH_IRREGULAR = [['man', 'men'], ['woman', 'women'], ['child', 'children']];
+// Action words in every form: clip titles say "Barista pours milk", visitors type "pouring". Only listed words,
+// because a general rule would turn "dressing" into "dresses".
+['pour', 'float', 'drift', 'swirl', 'splash', 'glow', 'ripple', 'glide', 'prepare', 'bubble', 'stir', 'drizzle', 'sprinkle'].forEach(w => {
+    const stem = w.endsWith('e') ? w.slice(0, -1) : (w === 'stir' ? 'stirr' : w);
+    SEARCH_IRREGULAR.push([w, w === 'splash' ? 'splashes' : w + 's', stem + 'ed', stem + 'ing']);
+});
 // Words that exist only in the tags: show these names first
 const SEARCH_PREFER = { workout: [' sportswear ', ' activewear '] };
 function wordForms(w) {
@@ -199,6 +207,29 @@ function runSearch(query) {
     }
     searchState = st;
     return st;
+}
+// N3 (user, 2026-12-27): best matches first; inside each match level photos and videos take turns.
+// Found by name or by description = one level (many clips say it only in the description); found by tags = after that.
+function mixPhotosAndVideos(list, hits) {
+    const levels = new Map();
+    const ranked = list.slice().sort((a, b) => hits.get(b) - hits.get(a));
+    for (const v of ranked) {
+        const score = Math.min(hits.get(v), 1.5);
+        if (!levels.has(score)) levels.set(score, []);
+        levels.get(score).push(v);
+    }
+    const out = [];
+    Array.from(levels.keys()).sort((a, b) => b - a).forEach(score => {
+        const group = levels.get(score);
+        const firstIsVideo = isVideoAsset(group[0]);
+        const a = group.filter(v => isVideoAsset(v) === firstIsVideo);
+        const b = group.filter(v => isVideoAsset(v) !== firstIsVideo);
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+            if (i < a.length) out.push(a[i]);
+            if (i < b.length) out.push(b[i]);
+        }
+    });
+    return out;
 }
 function currentSearch() { return (document.getElementById('searchInput')?.value || '').trim().toLowerCase(); }
 // Line above the results when nothing (or only something related) was found, with the categories we do cover
@@ -403,6 +434,7 @@ function buildCatalogFromVideos() {
 function renderCatalog() {
     const grid = document.getElementById('video-grid');
     document.getElementById('searchNote')?.classList.add('hidden');
+    document.getElementById('resultFormatBar')?.classList.add('hidden');
     // DeepSeek 2026-12-21 (user): when a specific format is chosen the catalog tiles must show format-aware
     // counts, so rebuild from the live videos (the cached snapshot is used only for the 'All' view).
     const data = (currentAssetFormat === 'All' && catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
@@ -799,7 +831,8 @@ function filterVideos() {
 
         return true;
     });
-    if (search && search.hits) filteredVideos.sort((a, b) => search.hits.get(b) - search.hits.get(a));
+    if (search && search.hits) filteredVideos = mixPhotosAndVideos(filteredVideos, search.hits);
+    document.getElementById('resultFormatBar')?.classList.toggle('hidden', !searchTerm || (search.hits && !search.hits.size));
 
     currentLoadIndex = 0;
     displayedVideos = [];
