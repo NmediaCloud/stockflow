@@ -183,3 +183,7 @@
   --amber-dark:     #8F3A0B;
   --amber-light:    #BF4E10;
 }
+
+/* Claude 2026-12-27 (FT-8): this pop-up stays dark, so its price, buy button and terms link need light text */
+#previewModal button[onclick="handlePurchase()"], #previewModal button[onclick="handlePurchase()"]:hover { color: #FFC59A !important; border-color: #F97316 !important; }
+#previewModal #buyTerms a { color: #FFC59A !important; }

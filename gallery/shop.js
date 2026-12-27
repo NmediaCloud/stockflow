@@ -36,6 +36,7 @@
             await loadScript('/js/config.js');
             await loadScript('/js/modals.js?v=12');
             await loadScript('/js/wallet.js?v=15');
+            watchSignIn();
             await loadScript('/js/auth.js?v=2', true);   // Firebase, restores session + wallet chips in the nav
 
             // topup buttons (the SPA builds these with an inline script we strip out)
@@ -59,6 +60,22 @@
             if (d) { try { window.currentVideo = JSON.parse(d.textContent); } catch (e) {} }
         })();
         return hydrating;
+    }
+
+    // Claude 2026-12-27 (FT-8): the buy button asks a signed-out visitor to sign in
+    // right here. Once signed in, the price pop-up opens; nothing is charged until
+    // they press License & Download there.
+    let buying = false;
+    function signedIn() { return typeof currentUser !== 'undefined' && !!currentUser.isLoggedIn; }
+    function continueBuying() {
+        const go = buying && signedIn();
+        if (go) { buying = false; window.openModal(window.currentVideo); }
+        return go;
+    }
+    function watchSignIn() {
+        const close = window.closeLoginModal, paint = window.updateWalletDisplay;
+        window.closeLoginModal = function () { close(); if (!continueBuying()) buying = false; };
+        window.updateWalletDisplay = function () { paint(); if (buying && signedIn()) window.closeLoginModal(); };
     }
 
     // footer / misc entry points
@@ -88,7 +105,9 @@
                 e.preventDefault();
                 try { await hydrate(); } catch (err) { window.location.href = buy.href; return; }
                 if (window.currentVideo && typeof window.openModal === 'function') {
-                    window.openModal(window.currentVideo);
+                    if (signedIn()) { window.openModal(window.currentVideo); return; }
+                    buying = true;
+                    window.showLoginModal(true);
                 } else {
                     window.location.href = buy.href;   // last-resort fallback
                 }

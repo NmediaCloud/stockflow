@@ -688,6 +688,23 @@ body{background:var(--bg) !important;color:var(--txt) !important}
    already beats it, and the variable above now resolves light. The logout
    link is #EF4444 inline, which is 3.76:1 on white. */
 #userMenu a[style*="#EF4444" i]{color:#C81E1E !important}
+
+/* ---- phones: Claude 2026-12-27 (FT-8). One-row header, and the buy button
+   sits straight under the asset, on the first screen. ---- */
+@media(max-width:900px){
+  .g-hero{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .g-info{display:contents}
+  .g-info>*{order:2}
+  .g-info>#buyBtn{order:1;display:block;text-align:center;margin:12px 0 14px}
+  .g-media img,.g-media video{max-height:52vh;object-fit:contain}
+}
+@media(max-width:640px){
+  .g-banner{padding:10px 12px;gap:8px}
+  .g-brand{font-size:16px;gap:6px}.g-brand img{height:26px}
+  .g-subbar{padding:8px 12px}
+  .g-crumbs{flex:1 1 100%;min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-main{padding:14px 12px 32px}
+}
 """
 
 

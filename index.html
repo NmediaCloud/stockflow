@@ -214,6 +214,26 @@
             }
         }
 
+        /* Claude 2026-12-27 (FT-7): phone header says its names in words, on one row until signed in */
+        .nav-word { display: none; }
+        @media (max-width: 768px) {
+            body.nm-light nav h1 { display: block !important; font-size: 0 !important; line-height: 1 !important; margin: 0; }
+            body.nm-light nav h1 span { font-size: 15px !important; letter-spacing: -0.2px; }
+            body.nm-light nav > div > div:first-child { gap: 8px !important; }
+            body.nm-light nav > div { gap: 6px 8px !important; }
+            body.nm-light nav img { height: 26px !important; }
+            body.nm-light nav a[href="/about/"] { margin-right: 0 !important; padding: 8px 2px; font-size: 13px !important; font-weight: 600; color: #4E4A46 !important; }
+            body.nm-light nav a[href="/about/"] svg, body.nm-light nav a[href="/gallery/"] svg { display: none !important; }
+            body.nm-light .nav-word, body.nm-light nav a[href="/gallery/"] span:not(.sf-newdot) { display: inline !important; }
+            body.nm-light nav a[href="/gallery/"] { padding: 7px 9px !important; }
+            body.nm-light #walletDisplay .btn-text { display: inline !important; }
+            body.nm-light nav:has(#walletDisplay[style*="none"]) { height: 60px !important; }
+            body.nm-light nav:has(#walletDisplay[style*="none"]) > div { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; height: 60px; padding: 0 10px !important; }
+            body.nm-light nav:has(#walletDisplay[style*="none"]) #walletWidget { width: auto !important; flex: 0 0 auto; border-top: 0 !important; padding: 0 !important; }
+            body.nm-light nav:has(#walletDisplay[style*="none"]) #loginButton { font-size: 12.5px !important; padding: 7px 10px !important; }
+        }
+        @media (max-width: 374px) { body.nm-light nav img { display: none !important; } }
+
         /* === Navigation & Header Mobile Fix === */
         @media (max-width: 768px) {
             nav > div {
@@ -773,6 +793,7 @@ async function verifyNewsletterReply() {
                     <line x1="12" y1="16" x2="12" y2="12"></line>
                     <line x1="12" y1="8" x2="12.01" y2="8"></line>
                   </svg>
+                  <span class="nav-word">About</span>
          </a>
             <style>
               @keyframes sfPulse{0%{transform:scale(1);opacity:.65}70%{transform:scale(2.6);opacity:0}100%{opacity:0}}
@@ -1668,7 +1689,7 @@ async function submitClaim(type) {
         <span class="close-modal" onclick="closeLoginModal()">&times;</span>
         <h2>Sign In to Stockflow</h2>
         <p id="loginClip" style="display:none;font-weight:700;margin:0 0 8px;"></p>
-        <p id="loginHow" style="font-size:14px;line-height:1.45;margin:0 0 14px;">Pay once, use forever in one project. Create a free account, add funds, download in full resolution.
+        <p id="loginHow" style="font-size:15px;line-height:1.45;color:#3F3A36 !important;margin:0 0 14px;">Pay once, use forever in one project. Create a free account, add funds, download in full resolution.
           <a href="https://help.stockflow.media/browsing-and-buying/" target="_blank" rel="noopener" style="color:#B9480F;text-decoration:underline;white-space:nowrap;">How buying works</a></p>
         <button onclick="signInWithGoogle()" style="width:100%;padding:12px;
           background:#4285F4;color:white;border:none;border-radius:8px;
