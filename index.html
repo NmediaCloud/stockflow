@@ -485,21 +485,19 @@
     <button class="popup-close" onclick="closeOffer('newsletter')">✕</button>
     <div class="popup-accent nl"></div>
     <div class="popup-body">
-      <div class="popup-badge badge-nl"> FREE <span id="nl-badge-amt">$5</span> Wallet Credit</div>
-      <div class="popup-title">Reply to Newsletter email.<br> Check Spam folder to mark Not Spam & <span>Earn 5$ Wallet Credit</span></div>
-      <div class="popup-desc">Our newsletter may have landed in your spam folder. Confirm your subscription below of news letter, we'll instantly credit your wallet Automatically.</div>
+      <div class="popup-title">Get <span id="nl-badge-amt">$5</span> wallet credit</div>
+      <div class="popup-desc">Reply to our newsletter email and we add $5 to your wallet.</div>
 
       <div class="popup-steps">
-        <div class="popup-step"><div class="step-num step-nl">1</div><div>Check spam for email from <strong style="color:#F3F4F6;">stockflowmedia.contact@gmail.com</strong></div></div>
-        <div class="popup-step"><div class="step-num step-nl">2</div><div>Mark it <strong style="color:#F3F4F6;">Not Spam</strong> to keep future emails</div></div>
-        <div class="popup-step"><div class="step-num step-nl">3</div><div>Enter your Stockflow account email below, credit is automatically done on reply verification!</div></div>
+        <div class="popup-step"><div class="step-num step-nl">1</div><div>Open the newsletter from <strong style="color:#F3F4F6 !important;font-size:12px;white-space:nowrap;">stockflowmedia.contact@gmail.com</strong>.</div></div>
+        <div class="popup-step"><div class="step-num step-nl">2</div><div>Reply to that email.</div></div>
+        <div class="popup-step"><div class="step-num step-nl">3</div><div>Enter your Stockflow account email below and press Claim $5.</div></div>
       </div>
 
-        
       <div id="form-newsletter" style="display:block; margin-top: 15px;">
           <input id="nl-verify-email" type="email" placeholder="Enter your account email" class="claim-input" style="width:100%; margin-bottom:10px;">
           <button id="submit-btn-newsletter" class="popup-action action-nl" onclick="verifyNewsletterReply()" style="width:100%;">
-            I've Replied, claim $5
+            Claim $5
           </button>
     </div>
 
@@ -512,7 +510,7 @@
       <div class="sub-disclaimer">
         <span class="sub-disclaimer-icon"></span>
         <div class="sub-disclaimer-text">
-          <strong>Active subscription required.</strong> Keep our newsletter to stay eligible for all offers. New collections, drops and exclusive deals are sent via newsletter, don't miss out! <a href="#"> subscription</a>
+          No email yet? Look in Promotions or Junk. Stay subscribed to remain eligible for offers.
         </div>
       </div>
 
@@ -1353,7 +1351,7 @@ async function verifyNewsletterReply() {
   <div class="offer-inner">
     <span class="offer-label">
       <span class="offer-pulse"></span>
-       Limited Credit Offers, No Refunds!
+       Royalty-free photos and videos. Instant download. No subscription.
     </span>
 
     <button class="offer-btn" onclick="openOffer('newsletter')">
@@ -1635,6 +1633,7 @@ async function submitClaim(type) {
                     </div>
                     <div id="modalTags" class="flex flex-wrap gap-1 mt-2"></div>
                 </div>
+                <div class="buy-col">
                 <div class="flex items-center gap-4">
                     <div class="text-right">
                         <p class="text-sm text-gray-500">License from</p>
@@ -1650,6 +1649,8 @@ async function submitClaim(type) {
                         <span id="shareBtnText" class="text-xs font-bold uppercase tracking-wider">Share</span>
                     </button>               
                 </div>
+                <p id="buyTerms" style="font-size:13px;line-height:1.45;margin:10px 0 0;text-align:right;color:#5b5048;">License for one project. No refunds. <a href="#" onclick="showLicenseInfo(); return false;" style="color:#B9480F;text-decoration:underline;white-space:nowrap;">License terms</a></p>
+                </div>
             </div>
             <p id="modalDescription" class="text-gray-600 text-sm"></p>
         </div>
@@ -1662,7 +1663,7 @@ async function submitClaim(type) {
         <span class="close-modal" onclick="closeLoginModal()">&times;</span>
         <h2>Sign In to Stockflow</h2>
         <p id="loginClip" style="display:none;font-weight:700;margin:0 0 8px;"></p>
-        <p id="loginHow" style="font-size:14px;line-height:1.45;margin:0 0 14px;">Pay once, use forever. Create a free account, add funds, download in full resolution.
+        <p id="loginHow" style="font-size:14px;line-height:1.45;margin:0 0 14px;">Pay once, use forever in one project. Create a free account, add funds, download in full resolution.
           <a href="https://help.stockflow.media/browsing-and-buying/" target="_blank" rel="noopener" style="color:#B9480F;text-decoration:underline;white-space:nowrap;">How buying works</a></p>
         <button onclick="signInWithGoogle()" style="width:100%;padding:12px;
           background:#4285F4;color:white;border:none;border-radius:8px;
@@ -1941,6 +1942,13 @@ async function submitClaim(type) {
         </div>
         
         <div style="padding:15px; background:#2A2F36; border-radius:4px; margin-bottom:15px;">
+            <h3 style="color:#F3F4F6; margin-top:0; font-size:16px;"> Refunds</h3>
+            <p style="margin:5px 0; color:#9CA3AF; line-height:1.7;">
+                <strong>No refunds</strong> on purchases. Please check the preview and the details before you buy.
+            </p>
+        </div>
+        
+        <div style="padding:15px; background:#2A2F36; border-radius:4px; margin-bottom:15px;">
             <h3 style="color:#F3F4F6; margin-top:0; font-size:16px;">© Ownership</h3>
             <p style="margin:5px 0; color:#9CA3AF; line-height:1.7;">
                 Nmediaservices retains full copyright ownership of all footage. You are receiving a license to use 
@@ -2072,7 +2080,7 @@ async function submitClaim(type) {
     <script src="js/config.js"></script>
     <script type="module" src="js/auth.js?v=2"></script>
     <script src="js/wallet.js?v=15"></script>
-    <script src="js/videos.js?v=16"></script>
+    <script src="js/videos.js?v=17"></script>
     <script src="js/modals.js?v=12"></script>
 
       <script>

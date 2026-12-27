@@ -1094,7 +1094,7 @@ def write_llms_txt(total_assets):
     wfile(ROOT / "llms.txt", f"""# Stockflow.media
 
 > Royalty-free stock media library: {total_assets:,} premium assets, 8K images and 4K video
-> across backgrounds, food & beverage, microscopy, events and retail. Pay once, use forever.
+> across backgrounds, food & beverage, microscopy, events and retail. Pay once, use forever in one project.
 > Watermarked previews below are free to use in drafts/mockups; production use requires a
 > license purchased on the asset's page.
 

@@ -22,6 +22,12 @@ let selectedFormat = 'all';
 let currentAssetFormat = 'All';
 // Claude 2026-12-27 (user, FT-1/FT-3): what visitors read. The Sheet title stays in video.title for search and orders.
 function shownTitle(v) { return (v && (v.seo_title || v.title)) || ''; }
+// Cards only (N1): without the collection words before the first colon, so neighbouring cards read differently
+function cardTitle(v) {
+    const full = shownTitle(v);
+    const short = full.replace(/^[^:]{1,80}: /, '');
+    return short.charAt(0).toUpperCase() + short.slice(1);
+}
 function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
 function isVideoAsset(v) { return /\.(mp4|mov|m4v|webm)$/i.test((v.preview || '').split('?')[0]); }
 const FORMAT_LABELS = { 'all assets': 'All Assets', 'jpeg (high res)': 'Photos', 'mp4 (high res)': 'Videos' };
@@ -108,6 +114,27 @@ function filterByAssetFormat(format) {
 // Whole words in any order, best matches first. "cat" no longer finds "catering", "cake chocolate" finds chocolate cake.
 // Fallbacks: beginnings of words (while typing), then assets with only some of the words, marked as "closest results".
 const SEARCH_SKIP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'by']);
+// Same meaning in a search (both ways); the word the visitor typed is always ranked first
+const SEARCH_SAME = [['cosmetics', 'makeup'], ['laptop', 'computer'], ['drone', 'aerial'], ['gym', 'fitness']];
+const SEARCH_IRREGULAR = [['man', 'men'], ['woman', 'women'], ['child', 'children']];
+// Words that exist only in the tags: show these names first
+const SEARCH_PREFER = { workout: [' sportswear ', ' activewear '] };
+function wordForms(w) {
+    const f = new Set([w, w + 's', w + 'es']);
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) f.add(w.slice(0, -1));
+    if (w.length > 4 && w.endsWith('es')) f.add(w.slice(0, -2));
+    if (w.length > 4 && w.endsWith('ies')) f.add(w.slice(0, -3) + 'y');
+    if (w.length > 3 && w.endsWith('y')) f.add(w.slice(0, -1) + 'ies');
+    if (w.length > 4 && w.endsWith('ves')) { f.add(w.slice(0, -3) + 'f'); f.add(w.slice(0, -3) + 'fe'); }   // leaves, knives
+    if (w.length > 3 && w.endsWith('f')) f.add(w.slice(0, -1) + 'ves');
+    if (w.length > 3 && w.endsWith('fe')) f.add(w.slice(0, -2) + 'ves');
+    SEARCH_IRREGULAR.forEach(p => { if (p.includes(w)) p.forEach(x => f.add(x)); });
+    return Array.from(f);
+}
+function sameWords(w) {
+    const own = wordForms(w);
+    return SEARCH_SAME.filter(p => p.some(x => own.includes(x))).flat().flatMap(wordForms).filter(x => !own.includes(x));
+}
 let searchState = { query: null, words: [], hits: null, exact: true };
 function searchWords(text) {
     return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -130,32 +157,32 @@ function runSearch(query) {
     const st = { query, count: allVideos.length, words, hits: null, exact: true };
     if (words.length) {
         // one word in its usual forms: cake, cakes / dishes, dish / berries, berry
-        const forms = words.map(w => {
-            const f = new Set([w, w + 's', w + 'es']);
-            if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) f.add(w.slice(0, -1));
-            if (w.length > 4 && w.endsWith('es')) f.add(w.slice(0, -2));
-            if (w.length > 4 && w.endsWith('ies')) f.add(w.slice(0, -3) + 'y');
-            if (w.length > 3 && w.endsWith('y')) f.add(w.slice(0, -1) + 'ies');
-            return Array.from(f);
-        });
+        const own = words.map(wordForms);
+        const forms = own.map((f, i) => f.concat(sameWords(words[i])));
+        const hasSame = forms.some((f, i) => f.length > own[i].length);
+        const prefer = words.flatMap(w => SEARCH_PREFER[w] || []);
         const whole = (text, i) => forms[i].some(f => text.includes(` ${f} `));
+        const typed = (text, i) => own[i].some(f => text.includes(` ${f} `));
         const start = (text, i) => text.includes(` ${words[i]}`);
         const phrase = ` ${words.join(' ')} `;        // an old Sheet name or a File_ID, typed in full
-        const collect = (test) => {
+        const collect = (test, field = 2) => {      // field 0 = names only
             const hits = new Map();
             let strong = false;
             for (const v of allVideos) {
                 const t = searchTexts(v);
-                if (!words.every((w, i) => test(t[2], i))) continue;
-                const score = (words.every((w, i) => test(t[0], i)) || t[3].includes(phrase)) ? 3 : words.every((w, i) => test(t[1], i)) ? 2 : 1;
-                if (score > 1) strong = true;
+                if (!words.every((w, i) => test(t[field], i))) continue;
+                let score = (words.every((w, i) => test(t[0], i)) || t[3].includes(phrase)) ? 3 : words.every((w, i) => test(t[1], i)) ? 2 : 1;
+                const other = hasSame && !words.every((w, i) => typed(t[2], i));   // found by a similar word only
+                if (score > 1 && !other) strong = true;
+                if (other) score -= 0.5;
+                if (prefer.some(p => t[0].includes(p))) score += 0.25;
                 hits.set(v, score);
             }
             return { hits, strong };
         };
         let r = collect(whole);
         // nothing with the whole words: the visitor may still be typing
-        if (!r.hits.size && words[words.length - 1].length > 2) r = collect((t, i) => whole(t, i) || (i === words.length - 1 && start(t, i)));
+        if (!r.hits.size && words[words.length - 1].length > 2) r = collect((t, i) => whole(t, i) || (i === words.length - 1 && start(t, i)), 0);
         st.hits = r.hits;
         st.exact = r.strong;             // found only in the tags = related, not what was asked for
         if (!r.hits.size && words.length > 1) {
@@ -183,12 +210,14 @@ function showSearchNote() {
     if (!q || !s.words.length || (s.exact && s.hits.size)) { note.classList.add('hidden'); note.innerHTML = ''; return; }
     const line = document.createElement('p');
     line.className = 'search-note-line';
-    line.textContent = `No exact match for "${document.getElementById('searchInput').value.trim()}".` + (filteredVideos.length ? ' Closest results:' : '');
+    const typedText = document.getElementById('searchInput').value.trim();
+    const near = filteredVideos.length > 0;
+    line.textContent = near ? `No exact match for "${typedText}". Closest results:` : `No match for "${typedText}". Browse our collections:`;
     const cats = document.createElement('div');
     cats.className = 'search-note-cats';
     const label = document.createElement('span');
     label.textContent = 'We cover:';
-    cats.appendChild(label);
+    if (near) cats.appendChild(label);
     Array.from(categories).sort().forEach(c => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -937,7 +966,7 @@ function createVideoCard(video) {
                 <span class="absolute top-2 right-2 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow opacity-95 group-hover:opacity-100">License</span>
             </div>
             <div class="p-2.5">
-                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-3 sm:line-clamp-2" title="${title}">${title}</h3>
+                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-3 sm:line-clamp-2" title="${title}">${escHtml(cardTitle(video))}</h3>
                 <div class="flex items-center justify-between mt-1.5">
                     <span class="text-[11.5px] text-gray-400">${video.resolution || ''}${ext}</span>
                     <span class="text-orange-500 font-bold text-sm">$${video.price}</span>
