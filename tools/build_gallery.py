@@ -40,6 +40,8 @@ import urllib.request
 from collections import OrderedDict
 from pathlib import Path
 
+from asset_titles import DANGLING, make_titles
+
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
@@ -151,6 +153,22 @@ def orientation(res):
     return ""
 
 
+def cut_words(text, limit):
+    """Shorten to at most `limit` characters at a sentence or word end, closed with a full stop."""
+    text = (text or "").strip()
+    if len(text) > limit:
+        text = text[:limit + 1].rsplit(" ", 1)[0]
+        whole = text.rfind(". ")
+        if whole >= 60:
+            text = text[:whole]                 # a complete sentence reads best
+        else:
+            words = text.split()
+            while len(words) > 2 and words[-1].strip(",;").lower() in DANGLING:
+                words.pop()
+            text = " ".join(words)
+    return text.rstrip(" ,;:.-") + "."
+
+
 def _title_case_subject(s):
     """'fruit-tarts' / 'wine_champagne' -> 'Fruit Tarts' / 'Wine Champagne'."""
     s = re.sub(r"[_\-]+", " ", (s or "")).strip()
@@ -235,6 +253,11 @@ def load_assets(rows):
     tree: "OrderedDict[str, OrderedDict[str, list]]" = OrderedDict()
     skipped = 0
     seen_ids = set()
+    by_id = {}
+    for r in rows:
+        if (r.get("File_ID") or "").strip():
+            by_id.setdefault(r["File_ID"].strip(), r)      # first row wins, as below
+    titles = make_titles(list(by_id.values()))             # one different title per file
     for r in rows:
         fid = (r.get("File_ID") or "").strip()
         thumb = (r.get("Thumbnail_URL") or "").strip()
@@ -250,7 +273,7 @@ def load_assets(rows):
         _seo = build_seo(r, cat, sub, _kind, _res)
         a = {
             "id": fid,
-            "title": _seo["title"],
+            "title": titles[fid],
             "desc": _seo["desc"],
             "alt": _seo["alt"],
             "thumb": _pub(thumb or preview),
@@ -748,14 +771,13 @@ def build(tree):
                 if len(rel) < RELATED_N:
                     rel += [r for r in assets if r["id"] != a["id"] and r not in rel]
                 related = rel[:RELATED_N]
-                kind = "4K Stock Video" if a["video"] else "8K Stock Image"
                 graph = [media_node(a)]
                 pn = product_node(a)
                 if pn:
                     graph.append(pn)
                 pg = page_shell(
-                    title=f"{a['title']}, Royalty-Free {kind} | Stockflow.media",
-                    desc=(a["desc"] or a["title"])[:150] + f" Royalty-free {sub} stock, instant download.",
+                    title=f"{a['title']} | Stockflow.media",
+                    desc=cut_words(a["desc"] or a["title"], 150) + f" Royalty-free {sub} stock, instant download.",
                     canonical=a["page"], og_image=a["preview"],
                     breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (sub, base), (a["title"], a["page"])],
                     body=asset_body(a, cat, cat_url, sub, base, related),
