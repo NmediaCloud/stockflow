@@ -98,6 +98,42 @@ function filterByAssetFormat(format) {
     filterVideos();
 }
 // ===============================
+// Links in older blog and social posts use names the site does not have (?cat=Biriyani, "Food Beverage").
+// When a link matches no asset, look it up in data/old_links.json, then compare names ignoring upper/lower
+// case (help site buttons write "Bokeh Gold Dots" for "Bokeh Gold dots"), and open the right place.
+// Links that work are never touched, and other parameters (utm_...) stay in the address.
+async function repairOldLink() {
+    try {
+        const url = new URL(window.location.href);
+        const names = ['cat', 'sub', 'collection'];
+        const old = names.map(n => (url.searchParams.get(n) || '').trim());
+        if (!old[0]) return;
+        const works = allVideos.some(v => v.category === old[0]
+            && (!old[1] || v.subcategory === old[1]) && (!old[2] || v.sub === old[2]));
+        if (works) return;
+        const low = old.map(x => x.toLowerCase());
+        let target = null;
+        try {
+            const res = await fetch('data/old_links.json', { cache: 'no-cache' });
+            if (res.ok) target = (await res.json())[low.join('|')];
+        } catch (e) { /* no list: still try the names below */ }
+        if (!target) {
+            const found = {};   // names that differ only by case: the one with the most assets wins
+            allVideos.forEach(v => {
+                const has = [v.category, v.subcategory, v.sub].map((x, i) => old[i] ? (x || '') : '');
+                if (has.every((x, i) => x.trim().toLowerCase() === low[i])) {
+                    const key = JSON.stringify(has);
+                    found[key] = (found[key] || 0) + 1;
+                }
+            });
+            const best = Object.keys(found).sort((a, b) => found[b] - found[a])[0];
+            target = best && JSON.parse(best);
+        }
+        if (!target) return;
+        names.forEach((n, i) => target[i] ? url.searchParams.set(n, target[i]) : url.searchParams.delete(n));
+        window.history.replaceState({}, '', url);
+    } catch (e) { /* the link then opens as before */ }
+}
 async function init() {
     console.log('🎬 Initializing Stockflow...');
 
@@ -125,6 +161,7 @@ async function init() {
 
         buildCategoryButtons();
         generateAssetFormatBar();
+        await repairOldLink();
         // Default view = Catalog (category tiles). Deep links still take over below.
         const urlParams0 = new URLSearchParams(window.location.search);
         const hasDeepLink = urlParams0.get('cat') || urlParams0.get('v') || urlParams0.get('collection') || urlParams0.get('sub');
