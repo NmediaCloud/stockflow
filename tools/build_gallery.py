@@ -248,16 +248,21 @@ def build_seo(r, cat, sub, kind, res):
     return {"title": title, "alt": alt, "desc": desc, "keywords": ", ".join(kws)}
 
 
+def titles_by_id(rows):
+    """One different, readable title per File_ID (first row wins), for asset pages and the storefront."""
+    by_id = {}
+    for r in rows:
+        if (r.get("File_ID") or "").strip():
+            by_id.setdefault(r["File_ID"].strip(), r)
+    return make_titles(list(by_id.values()))
+
+
 def load_assets(rows):
     """Rows -> asset dicts, grouped Category -> Subcategory -> [assets]."""
     tree: "OrderedDict[str, OrderedDict[str, list]]" = OrderedDict()
     skipped = 0
     seen_ids = set()
-    by_id = {}
-    for r in rows:
-        if (r.get("File_ID") or "").strip():
-            by_id.setdefault(r["File_ID"].strip(), r)      # first row wins, as below
-    titles = make_titles(list(by_id.values()))             # one different title per file
+    titles = titles_by_id(rows)
     for r in rows:
         fid = (r.get("File_ID") or "").strip()
         thumb = (r.get("Thumbnail_URL") or "").strip()
@@ -486,12 +491,19 @@ def tile(name, url, cover, count, kind):
 </a>"""
 
 
-def pager(base_url, page, pages):
+def list_name(view, p):
+    """File name of page p: index.html, page-2.html; photos.html, photos-2.html; videos.html, ..."""
+    if view:
+        return f"{view}.html" if p == 1 else f"{view}-{p}.html"
+    return "index.html" if p == 1 else f"page-{p}.html"
+
+
+def pager(base_url, page, pages, view=""):
     if pages <= 1:
         return ""
     links = []
     for p in range(1, pages + 1):
-        u = base_url if p == 1 else f"{base_url}page-{p}.html"
+        u = base_url if p == 1 and not view else base_url + list_name(view, p)
         cls = ' class="on"' if p == page else ""
         links.append(f'<a{cls} href="{esc(u)}">{p}</a>')
     return f'<nav class="g-pager">Page: {" ".join(links)}</nav>'
@@ -585,6 +597,7 @@ nav.g-crumbs,nav.g-pager{position:static !important;top:auto !important;width:au
 .g-sec{font-size:19px;margin:30px 0 12px;border-left:4px solid var(--acc);padding-left:10px}
 .g-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
 .g-tabs a{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:5px 20px;border-radius:16px;font-size:13px}
+.g-kind{margin-top:-8px}
 .g-tabs a.on,.g-tabs a:hover{background:var(--acc);border-color:var(--acc);color:#fff}
 .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .g-card,.g-tile{position:relative;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:transform .15s,border-color .15s}
@@ -732,35 +745,57 @@ def build(tree):
             base = f"{SITE}/gallery/{cslug}/{sslug}/"
             sd = d / sslug
             sd.mkdir(exist_ok=True)
-            pages = max(1, -(-len(assets) // PER_PAGE))
+            photos = [a for a in assets if not a["video"]]
+            videos = [a for a in assets if a["video"]]
             on_attr = ' class="on"'
             tabs = "".join(
                 f'<a{on_attr if s == sub else ""} href="{SITE}/gallery/{cslug}/{slug(s)}/">{esc(s)}</a>'
                 for s in sub_names)
-            for p in range(1, pages + 1):
-                chunk = assets[(p - 1) * PER_PAGE: p * PER_PAGE]
-                url = base if p == 1 else f"{base}page-{p}.html"
-                prev_u = None if p == 1 else (base if p == 2 else f"{base}page-{p-1}.html")
-                next_u = f"{base}page-{p+1}.html" if p < pages else None
-                suffix = f", Page {p}" if p > 1 else ""
-                pgr = pager(base, p, pages)   # goes in the header subbar (top-right)
-                body = (f"<h1>{esc(sub)}, {esc(cat)} Stock Assets{suffix}</h1>"
-                        f'<p class="lead">{len(assets):,} royalty-free {esc(sub)} images &amp; clips (up to 8K). '
-                        f'Open any preview for details, or hit License to buy it instantly.</p>'
-                        f'<div class="g-tabs">{tabs}</div>'
-                        f'<div class="g-grid">{"".join(card(a) for a in chunk)}</div>'
-                        f'{pgr}')
-                pg = page_shell(
-                    title=f"{sub}, {cat} Stock Images & Videos{suffix} | Stockflow.media",
-                    desc=f"{len(assets):,} {sub} stock assets in the {cat} category. Up to 8K resolution, "
-                         f"royalty-free license, instant download from $1.",
-                    canonical=url, og_image=chunk[0]["preview"],
-                    breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (sub, base)],
-                    body=body, extra_graph=[media_node(a) for a in chunk],
-                    prev_url=prev_u, next_url=next_u, depth=3, pager_html=pgr)
-                wfile(sd / ("index.html" if p == 1 else f"page-{p}.html"), pg)
-                page_urls.append(url)
-                img_entries.append((url, [(a["thumb"], a["title"], a["desc"] or a["alt"]) for a in chunk if not a["video"]]))
+            # All / Photos / Videos: own static pages, so the switch covers every page of the collection.
+            # They point search engines to the main page (canonical) and stay out of the sitemap.
+            views = [("", "All", assets)]
+            if photos and videos:
+                views += [("photos", "Photos", photos), ("videos", "Videos", videos)]
+            wanted = set()
+            for view, label, items in views:
+                pages = max(1, -(-len(items) // PER_PAGE))
+                switch = "" if len(views) == 1 else '<div class="g-tabs g-kind">' + "".join(
+                    f'<a{on_attr if v == view else ""} href="{base}{list_name(v, 1) if v else ""}">{n} ({len(x):,})</a>'
+                    for v, n, x in views) + "</div>"
+                what = {"": "images &amp; clips", "photos": "photos", "videos": "video clips"}[view]
+                heading = f"{esc(sub)}, {esc(cat)} Stock " + ("Assets" if not view else label)
+                for p in range(1, pages + 1):
+                    chunk = items[(p - 1) * PER_PAGE: p * PER_PAGE]
+                    name = list_name(view, p)
+                    wanted.add(name)
+                    url_of = lambda n: base if n == 1 and not view else base + list_name(view, n)
+                    url = url_of(p)
+                    prev_u = None if p == 1 else url_of(p - 1)
+                    next_u = url_of(p + 1) if p < pages else None
+                    suffix = f", Page {p}" if p > 1 else ""
+                    pgr = pager(base, p, pages, view)   # goes in the header subbar (top-right)
+                    body = (f"<h1>{heading}{suffix}</h1>"
+                            f'<p class="lead">{len(items):,} royalty-free {esc(sub)} {what} (up to 8K). '
+                            f'Open any preview for details, or hit License to buy it instantly.</p>'
+                            f'<div class="g-tabs">{tabs}</div>{switch}'
+                            f'<div class="g-grid">{"".join(card(a) for a in chunk)}</div>'
+                            f'{pgr}')
+                    kinds = "Images & Videos" if not view else label
+                    pg = page_shell(
+                        title=f"{sub}, {cat} Stock {kinds}{suffix} | Stockflow.media",
+                        desc=f"{len(items):,} {sub} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
+                             f"royalty-free license, instant download from $1.",
+                        canonical=url if not view else base, og_image=chunk[0]["preview"],
+                        breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (sub, base)],
+                        body=body, extra_graph=None if view else [media_node(a) for a in chunk],
+                        prev_url=prev_u, next_url=next_u, depth=3, pager_html=pgr)
+                    wfile(sd / name, pg)
+                    if not view:
+                        page_urls.append(url)
+                        img_entries.append((url, [(a["thumb"], a["title"], a["desc"] or a["alt"]) for a in chunk if not a["video"]]))
+            for f in list(sd.glob("photos*.html")) + list(sd.glob("videos*.html")):
+                if f.name not in wanted:
+                    f.unlink()
 
             # ---- per-asset landing pages
             by_leaf = {}
@@ -825,6 +860,7 @@ def write_assets_json(rows):
     and is served same-origin from the GitHub Pages CDN (gzipped, cacheable).
     """
     out = []
+    titles = titles_by_id(rows)
     for r in rows:
         fid = (r.get("File_ID") or "").strip()
         title = (r.get("Title") or "").strip()
@@ -840,7 +876,8 @@ def write_assets_json(rows):
             price = 1
         out.append({
             "id": fid,
-            "title": _deemdash(title),
+            "title": _deemdash(title),      # Sheet name: search and order records use it
+            "seo_title": titles[fid],       # what cards and the pop-up show
             "category": (r.get("Category") or "").strip(),
             "subcategory": (r.get("Catagory_Sub") or "").strip(),
             "sub": (r.get("Sub") or "").strip(),

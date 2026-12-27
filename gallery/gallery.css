@@ -37,6 +37,7 @@ nav.g-crumbs,nav.g-pager{position:static !important;top:auto !important;width:au
 .g-sec{font-size:19px;margin:30px 0 12px;border-left:4px solid var(--acc);padding-left:10px}
 .g-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
 .g-tabs a{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:5px 20px;border-radius:16px;font-size:13px}
+.g-kind{margin-top:-8px}
 .g-tabs a.on,.g-tabs a:hover{background:var(--acc);border-color:var(--acc);color:#fff}
 .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .g-card,.g-tile{position:relative;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:transform .15s,border-color .15s}

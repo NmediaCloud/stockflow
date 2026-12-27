@@ -20,6 +20,12 @@ let selectedSub = null;
 let selectedFormat = 'all';
 // --- NEW: TIER 1 DYNAMIC FORMAT TRACKER ---
 let currentAssetFormat = 'All';
+// Claude 2026-12-27 (user, FT-1/FT-3): what visitors read. The Sheet title stays in video.title for search and orders.
+function shownTitle(v) { return (v && (v.seo_title || v.title)) || ''; }
+function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
+function isVideoAsset(v) { return /\.(mp4|mov|m4v|webm)$/i.test((v.preview || '').split('?')[0]); }
+const FORMAT_LABELS = { 'all assets': 'All Assets', 'jpeg (high res)': 'Photos', 'mp4 (high res)': 'Videos' };
+function formatLabel(name) { return FORMAT_LABELS[String(name).trim().toLowerCase()] || name; }
 // Automatically builds the buttons based on your Google Sheet Data
 function generateAssetFormatBar() {
     const container = document.getElementById('assetsFormatBar');
@@ -643,7 +649,7 @@ function filterVideos() {
         if (!matchesAssetFormat(video)) return false;
 
         if (searchTerm) {
-            const searchableText = `${video.title} ${video.description} ${video.tags} ${video.category} ${video.subcategory} ${video.sub}`.toLowerCase();
+            const searchableText = `${video.title} ${video.seo_title || ''} ${video.description} ${video.tags} ${video.category} ${video.subcategory} ${video.sub}`.toLowerCase();
             if (!searchableText.includes(searchTerm)) return false;
         }
 
@@ -675,7 +681,7 @@ function filterVideos() {
 function updateFilterCounts() {
     const mF = (v) => (currentAssetFormat === 'All' || ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase()));
     const mA = (v, f) => (String(f).toLowerCase() === 'all' ? true : ((v.format || '').toLowerCase() === String(f).toLowerCase()));
-    const vtext = (v) => `${(v.title||'')} ${(v.description||'')} ${(v.tags||'')} ${(v.category||'')} ${(v.subcategory||'')} ${(v.sub||'')}`.toLowerCase();
+    const vtext = (v) => `${(v.title||'')} ${(v.seo_title||'')} ${(v.description||'')} ${(v.tags||'')} ${(v.category||'')} ${(v.subcategory||'')} ${(v.sub||'')}`.toLowerCase();
     const searchTerm = () => (document.getElementById('searchInput')?.value?.toLowerCase() || '');
 
     // Filters except one group (the group the button belongs to)
@@ -707,7 +713,7 @@ function updateFilterCounts() {
         const c = (nm === 'All Assets')
             ? count(v => baseAll(v))
             : count(v => baseAll(v) && ((v.assetFormat || '').trim().toUpperCase() === String(nm).toUpperCase()));
-        btn.textContent = `${nm} (${c.toLocaleString()})`;
+        btn.textContent = `${formatLabel(nm)} (${c.toLocaleString()})`;
     });
     // 2. Category buttons (+ Catalog = total)
     document.querySelectorAll('.category-btn[data-name]').forEach(btn => {
@@ -795,13 +801,13 @@ function createVideoCard(video) {
     const card = document.createElement('div');
     card.className = 'group cursor-pointer';
     card.onclick = () => openModal(video);
-    const isVideo = (video.fileFormat || '').toLowerCase().includes('mp4') ||
-                    (video.type || '').toLowerCase() === 'video';
+    const isVideo = isVideoAsset(video);
+    const title = escHtml(shownTitle(video));
     const fmtBadge = video.format
         ? `<span class="absolute top-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">${video.format}</span>`
         : '';
     const playBadge = isVideo
-        ? `<span class="absolute bottom-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">▶ video</span>`
+        ? `<span class="absolute bottom-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">▶︎ Video</span>`
         : '';
     const ext = video.fileFormat
         ? `<span class="ml-1.5 text-[10px] text-gray-500 uppercase">${video.fileFormat}</span>`
@@ -810,12 +816,12 @@ function createVideoCard(video) {
         <div class="relative rounded-lg overflow-hidden border border-[#3A3F46] bg-[#2A2F36] transition-all duration-200 group-hover:-translate-y-1 group-hover:border-orange-500 group-hover:shadow-xl">
             <div class="relative aspect-[4/3] bg-[#0b0b0b] overflow-hidden">
                 ${fmtBadge}${playBadge}
-                <img src="${video.thumbnail}" alt="${video.title}" loading="lazy" decoding="async"
+                <img src="${video.thumbnail}" alt="${title}" loading="lazy" decoding="async"
                      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
                 <span class="absolute top-2 right-2 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow opacity-95 group-hover:opacity-100">License</span>
             </div>
             <div class="p-2.5">
-                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-2">${video.title}</h3>
+                <h3 class="text-[13px] font-semibold text-gray-100 leading-snug line-clamp-2" title="${title}">${title}</h3>
                 <div class="flex items-center justify-between mt-1.5">
                     <span class="text-[11.5px] text-gray-400">${video.resolution || ''}${ext}</span>
                     <span class="text-orange-500 font-bold text-sm">$${video.price}</span>

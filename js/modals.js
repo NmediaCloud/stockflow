@@ -2,6 +2,9 @@
 // modals.js - Master UI & Notification Controller
 // ============================================
 
+// Claude 2026-12-27 (user, FT-1): the readable title; gallery pages load this file without videos.js
+function _shownTitle(v) { return (v && (v.seo_title || v.title)) || ''; }
+
 // ---- SEO / SHARE META (per-item, updated when a modal opens) ----
 const _DEFAULT_META = { saved: false };
 function _setMeta(kind, key, val) {
@@ -29,15 +32,15 @@ function updateMetaForVideo(v) {
     const url = `${location.origin}${location.pathname}?v=${v.id}`;
     const img = v.thumbnail || v.preview || '';
     const desc = v.description || '';
-    document.title = `${v.title} | Stockflow.media`;
+    document.title = `${_shownTitle(v)} | Stockflow.media`;
     let can = document.querySelector('link[rel="canonical"]');
     if (!can) { can = document.createElement('link'); can.rel = 'canonical'; document.head.appendChild(can); }
     can.href = url;
-    _setMeta('property', 'og:title', v.title);
+    _setMeta('property', 'og:title', _shownTitle(v));
     _setMeta('property', 'og:description', desc);
     _setMeta('property', 'og:image', img);
     _setMeta('property', 'og:url', url);
-    _setMeta('name', 'twitter:title', v.title);
+    _setMeta('name', 'twitter:title', _shownTitle(v));
     _setMeta('name', 'twitter:description', desc);
     _setMeta('name', 'twitter:image', img);
     _setMeta('name', 'twitter:url', url);
@@ -99,7 +102,7 @@ function openModal(video) {
     const container = document.getElementById('modalMediaContainer');
 
     // Update Text Metadata
-    document.getElementById('modalTitle').innerText       = video.title;
+    document.getElementById('modalTitle').innerText       = _shownTitle(video);
     document.getElementById('modalCategory').innerText    = video.category;
     document.getElementById('modalSubcategory').innerText = video.subcategory || 'N/A';
     document.getElementById('modalSub').innerText         = video.sub || 'N/A';
@@ -151,7 +154,7 @@ function openModal(video) {
         } else {
             // Render WebP, JPG, GIF, or PNG
             container.innerHTML = `
-                <img src="${src}" alt="${video.title}" class="w-full h-full object-contain" />`;
+                <img src="${src}" alt="${_shownTitle(video).replace(/"/g, '&quot;')}" class="w-full h-full object-contain" />`;
         }
 
         // Force the modal to display properly

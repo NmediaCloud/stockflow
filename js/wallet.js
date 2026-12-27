@@ -141,7 +141,15 @@ window.refreshWalletBalance = refreshWalletBalance;
 
 // ---- LOGIN ----
 
-function showLoginModal() {
+// Claude 2026-12-27 (user, FT-2): opened from a buy button, the box names the asset and its own price
+function showLoginModal(buying) {
+    const clip = document.getElementById('loginClip');
+    if (clip) {
+        const v = buying && window.currentVideo;
+        const price = v ? parseFloat(v.price) : NaN;
+        clip.textContent = v ? (v.seo_title || v.title || '') + (price > 0 ? ' - $' + price.toFixed(2) : '') : '';
+        clip.style.display = v ? 'block' : 'none';
+    }
     document.getElementById('loginModal').style.display = 'block';
 }
 
@@ -338,8 +346,7 @@ async function purchaseVideo(videoId, videoTitle, price, purchaseBtn, originalBt
     if (!currentUser.isLoggedIn) {
         unlockButton();
         if (typeof window.closeModal === 'function') window.closeModal(); 
-        showLoginModal();
-        window.showNotification('Please sign in to purchase', 'info');
+        showLoginModal(true);   // Claude 2026-12-27 (FT-2/FT-6): the box says it; the toast covered the price and the Google button on phones
         return;
     }
 
