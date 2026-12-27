@@ -57,9 +57,8 @@
   .top-nav { display:flex; align-items:center; gap:18px; }
   .top-nav a.navlink { font:600 14px Inter, system-ui; color:var(--h3); text-decoration:none; }
   .top-nav a.navlink:hover { color:var(--brand); }
-  .help-link { display:inline-flex; align-items:center; padding:12px 4px; font:600 14px Inter, system-ui; color:var(--brand); text-decoration:none; }
-  .help-link:hover { text-decoration:underline; }
-  @media (max-width:560px){ header.top .btn { display:none; } .top-nav { gap:14px; } }
+  .btn-lg { padding:15px 26px; font-size:17px; }
+  @media (max-width:560px){ .top-nav a.navlink { display:none; } header.top .btn { padding:8px 10px; font-size:12px; white-space:nowrap; } .btn-lg { padding:14px 18px; font-size:16px; white-space:nowrap; } }
 
   /* Hero */
   .hero { padding:56px 0 64px; border-top:0; }
@@ -169,8 +168,7 @@
       <h1>Already made.<br><em>Ready to use.</em></h1>
       <p class="lede">Stockflow.media is a professionally curated library of royalty-free 8K images and 4K videos. Licensing a finished asset costs less than generating a new one, takes minutes instead of hours, and doesn't spend fresh compute every time someone needs a picture.</p>
       <div class="cta-row">
-        <a class="btn btn-solid" href="/">Browse the library</a>
-        <a class="help-link" href="https://help.stockflow.media/" target="_blank" rel="noopener">How it works: read the help guide &rarr;</a>
+        <a class="btn btn-solid btn-lg" href="https://help.stockflow.media/" target="_blank" rel="noopener">How it works: read the help guide &rarr;</a>
       </div>
     </div>
     <div>
