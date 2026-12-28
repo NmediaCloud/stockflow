@@ -169,7 +169,9 @@ window.signInWithEmail = async function(email, password) {
     } else if (error.code === 'auth/weak-password') {
       errorMessage = 'Password too weak (min 6 chars)';
     } else if (error.code === 'auth/email-already-in-use') {
-      errorMessage = 'Email already registered';
+      errorMessage = (window.inAppBrowser && window.inAppBrowser())
+        ? 'This email already has an account. Check the password, or press Forgot Password to set one.'
+        : 'Email already registered';
     } else {
       errorMessage = 'Sign-in failed: ' + error.message;
     }

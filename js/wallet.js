@@ -142,7 +142,37 @@ window.refreshWalletBalance = refreshWalletBalance;
 // ---- LOGIN ----
 
 // Claude 2026-12-27 (user, FT-2): opened from a buy button, the box names the asset and its own price
+// Claude 2026-12-27 (FT-6): Google refuses its sign-in inside social apps' built-in
+// browsers. There, and only there, email comes first and Google moves below it.
+function inAppBrowser() {
+    return /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|trill_|LinkedInApp|Snapchat|Pinterest\/|\[Pinterest|Twitter for|Barcelona|\bLine\/|; wv\)/i.test(navigator.userAgent);
+}
+window.inAppBrowser = inAppBrowser;
+
+function putEmailFirst() {
+    const box = document.getElementById('loginModal');
+    const google = box && box.querySelector('button[onclick^="signInWithGoogle"]');
+    const email = document.getElementById('authEmail');
+    const signIn = box && box.querySelector('button[onclick^="signInWithEmail"]');
+    if (!google || !email || !signIn) return;
+    let note = document.getElementById('loginInApp');
+    if (!note) {
+        const or = google.nextElementSibling;   // the "or" line
+        note = document.createElement('p');
+        note.id = 'loginInApp';
+        note.style.cssText = 'font-size:14px;line-height:1.45;margin:0 0 12px;padding:10px 12px;background:#F3E7DC;border-radius:8px;';
+        google.parentNode.insertBefore(note, google);
+        signIn.after(or, google);
+    }
+    const buy = window.currentVideo, onGallery = location.pathname.indexOf('/gallery/') === 0;
+    const page = location.host + (onGallery ? location.pathname : (buy && buy.id ? '/?v=' + encodeURIComponent(buy.id) : '/'));
+    note.innerHTML = 'Google sign-in may not work inside this app. Use your email here, or ' + (/Android/i.test(navigator.userAgent)
+        ? '<a style="color:#A0400C;text-decoration:underline;font-weight:600;" href="intent://' + page + '#Intent;scheme=https;action=android.intent.action.VIEW;end">open this page in your browser</a>.'
+        : 'open this page in your browser from the app menu.');
+}
+
 function showLoginModal(buying) {
+    if (inAppBrowser()) putEmailFirst();
     const clip = document.getElementById('loginClip');
     if (clip) {
         const v = buying && window.currentVideo;
