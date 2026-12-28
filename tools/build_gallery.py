@@ -56,6 +56,36 @@ COPYRIGHT = "© NMedia Services & Stockflow.media. All rights reserved."
 CREDIT = "Stockflow.media"
 PER_PAGE = 200          # assets per subcategory page (keeps HTML + JSON-LD lean)
 RELATED_N = 8           # related assets shown on each asset page
+# Claude 2026-12-27 (FT-9, user OK): what visitors read for these collections. Display only: web
+# addresses, filter values and the Sheet keep the old names, and search still finds them.
+COLLECTION_NAMES = {
+    "Beverages_Alc_Cocktails": "Cocktails",
+    "Beverages_Alc_Spritzes": "Beer, Wine & Kombucha",
+    "Beverages_All_Time": "Juices & Soft Drinks",
+    "Beverages_Regular": "Coffee, Tea & Shakes",
+    "Apparel Fashion 1": "Fashion & Apparel",
+    "Dna": "DNA",
+}
+MADE_WITH = "Made with AI tools, then selected and finished by the Stockflow team."   # videos only
+# {File_ID: {len, sec, fps, mb}}, measured by the Meta & SEO lead. No row or no value = not shown.
+_facts_file = Path(__file__).resolve().parent / "clip_facts.json"
+CLIP_FACTS = json.loads(_facts_file.read_text(encoding="utf-8")) if _facts_file.exists() else {}
+
+
+def shown(sub):
+    return COLLECTION_NAMES.get(sub, sub.replace("_", " "))   # not in the list: the real name without underscores
+
+
+def shown_tags(keywords):
+    return ", ".join(shown(k.strip()) for k in (keywords or "").split(",") if k.strip())
+
+
+def clip_facts(fid, video):
+    """The facts of one clip for the shop: only those that are known."""
+    f = CLIP_FACTS.get(fid) if video else None
+    return {k: f[k] for k in ("len", "fps", "mb") if f.get(k)} if f else {}
+
+
 VIDEO_EXTS = (".mp4", ".mov", ".m4v", ".webm")
 
 _written = {"new": 0, "same": 0}
@@ -295,6 +325,7 @@ def load_assets(rows):
         }
         m = re.search(r"_([^_]+)_\.[a-z0-9]+$", (r.get("HighRes_Filename") or "").strip(), re.I)
         a["filefmt"] = m.group(1) if m else ""
+        a["facts"] = clip_facts(fid, a["video"])
         tree.setdefault(cat, OrderedDict()).setdefault(sub, []).append(a)
     if skipped:
         print(f"Skipped {skipped} rows (missing id/urls/category or duplicate id)", flush=True)
@@ -443,7 +474,7 @@ def page_shell(*, title, desc, canonical, og_image, breadcrumb, body, extra_grap
   <link rel="stylesheet" href="/css/theme.css?v=4">
   <link rel="stylesheet" href="{rel}gallery/gallery.css?v=6">
   <link rel="stylesheet" href="{rel}gallery/shop.css?v=3">
-  <script src="/gallery/shop.js?v=7" defer></script>
+  <script src="/gallery/shop.js?v=8" defer></script>
   <script type="application/ld+json">{ld}</script>
 </head>
 <body>
@@ -474,7 +505,7 @@ def page_shell(*, title, desc, canonical, og_image, breadcrumb, body, extra_grap
 
 def card(a):
     """Grid card: image+caption -> asset page (SEO), License pill -> buy modal."""
-    badge = '<span class="g-badge">▶ video</span>' if a["video"] else ""
+    badge = f'<span class="g-badge">▶ video{" · " + a["facts"]["len"] if a["facts"].get("len") else ""}</span>' if a["video"] else ""
     meta_bits = " · ".join(b for b in (a["res"], a["fmt"].upper() if a["fmt"] else "") if b)
     price = f'<span class="g-price">{esc(price_fmt(a["price"]))}</span>' if a["price"] else ""
     return f"""<div class="g-card">
@@ -511,13 +542,18 @@ def pager(base_url, page, pages, view=""):
 
 def asset_body(a, cat, cat_url, sub, sub_url, related):
     kind = "4K Stock Video" if a["video"] else "Stock Image"
-    chips = "".join(f"<span>{esc(k.strip())}</span>"
+    chips = "".join(f"<span>{esc(shown(k.strip()))}</span>"
                     for k in (a["keywords"] or "").split(",") if k.strip())
+    facts = a["facts"]
     meta_rows = "".join(
         f"<tr><td>{esc(k)}</td><td>{esc(v)}</td></tr>"
         for k, v in (("Asset ID", a["id"]), ("Resolution", a["res"]),
                      ("Format", a["fmt"].upper()), ("Type", "Video" if a["video"] else "Image"),
-                     ("Collection", a["leaf"] or sub)) if v)
+                     ("Length", facts.get("len")),
+                     ("Frame rate", f"{facts['fps']} fps" if facts.get("fps") else ""),
+                     ("File size", f"{facts['mb']} MB" if facts.get("mb") else ""),
+                     ("Collection", a["leaf"] or shown(sub))) if v)
+    made = f'<p class="g-note">{esc(MADE_WITH)}</p>\n    ' if a["video"] else ""
     price_line = f', <b>{esc(price_fmt(a["price"]))}</b>' if a["price"] else ""
     # controlsList="nodownload" + blocked context menu: hide the browser's native
     # "Download" from the player controls AND the right-click menu (same protection
@@ -530,7 +566,7 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
              f'<img src="{esc(a["preview"])}" alt="{esc(a["alt"] or a["title"])}" '
              f'oncontextmenu="return false;" fetchpriority="high">')
     rel_cards = "".join(card(r) for r in related)
-    rel_block = (f'<h2 class="g-sec">Related assets in {esc(sub)}</h2>'
+    rel_block = (f'<h2 class="g-sec">Related assets in {esc(shown(sub))}</h2>'
                  f'<div class="g-grid">{rel_cards}</div>') if related else ""
     # Full SPA-shaped video object so js/modals.js openModal() renders the SAME
     # purchase modal as the storefront (wallet.js handlePurchase reads it too)
@@ -538,8 +574,9 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
         "id": a["id"], "title": a["title"], "price": a["price"] or "1",
         "category": cat, "subcategory": sub, "sub": a["leaf"],
         "description": a["desc"], "thumbnail": a["thumb"], "preview": a["preview"],
-        "format": a["fmt"], "resolution": a["res"], "tags": a["keywords"],
+        "format": a["fmt"], "resolution": a["res"], "tags": shown_tags(a["keywords"]),
         "fileFormat": a.get("filefmt", ""),
+        **({"subName": shown(sub)} if shown(sub) != sub else {}), **facts,
     }, ensure_ascii=False).replace("</", "<\\/")
     return f"""<div class="g-hero">
   <div class="g-media">{media}</div>
@@ -550,7 +587,7 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
     <p class="g-note">Royalty-free · pay once, use forever in one project · instant full-resolution download ·
     <a href="{LICENSE_URL}" onclick="shopOpen('license');return false;">license terms</a></p>
     <table class="g-meta">{meta_rows}</table>
-    <p class="g-note">Browse more: <a href="{esc(sub_url)}">{esc(sub)}</a> · <a href="{esc(cat_url)}">{esc(cat)}</a></p>
+    {made}<p class="g-note">Browse more: <a href="{esc(sub_url)}">{esc(shown(sub))}</a> · <a href="{esc(cat_url)}">{esc(cat)}</a></p>
   </div>
 </div>
 <div class="g-chips">{chips}</div>
@@ -738,7 +775,7 @@ def build(tree):
         for sub, assets in subs.items():
             sub_url = f"{SITE}/gallery/{cslug}/{slug(sub)}/"
             scover = next((a["thumb"] for a in assets if a["featured"]), assets[0]["thumb"])
-            sub_tiles.append(tile(sub, sub_url, scover, len(assets), "collection"))
+            sub_tiles.append(tile(shown(sub), sub_url, scover, len(assets), "collection"))
         body = (f"<h1>{esc(cat)}, Stock Images &amp; Footage</h1>"
                 f'<p class="lead">Browse {len(cat_assets):,} royalty-free {esc(cat)} assets across '
                 f'{len(subs)} collections. Pay once, use forever in one project. Instant download at Stockflow.media.</p>'
@@ -766,7 +803,7 @@ def build(tree):
             videos = [a for a in assets if a["video"]]
             on_attr = ' class="on"'
             tabs = "".join(
-                f'<a{on_attr if s == sub else ""} href="{SITE}/gallery/{cslug}/{slug(s)}/">{esc(s)}</a>'
+                f'<a{on_attr if s == sub else ""} href="{SITE}/gallery/{cslug}/{slug(s)}/">{esc(shown(s))}</a>'
                 for s in sub_names)
             # All / Photos / Videos: own static pages, so the switch covers every page of the collection.
             # They point search engines to the main page (canonical) and stay out of the sitemap.
@@ -780,7 +817,7 @@ def build(tree):
                     f'<a{on_attr if v == view else ""} href="{base}{list_name(v, 1) if v else ""}">{n} ({len(x):,})</a>'
                     for v, n, x in views) + "</div>"
                 what = {"": "images &amp; clips", "photos": "photos", "videos": "video clips"}[view]
-                heading = f"{esc(sub)}, {esc(cat)} Stock " + ("Assets" if not view else label)
+                heading = f"{esc(shown(sub))}, {esc(cat)} Stock " + ("Assets" if not view else label)
                 for p in range(1, pages + 1):
                     chunk = items[(p - 1) * PER_PAGE: p * PER_PAGE]
                     name = list_name(view, p)
@@ -792,18 +829,18 @@ def build(tree):
                     suffix = f", Page {p}" if p > 1 else ""
                     pgr = pager(base, p, pages, view)   # goes in the header subbar (top-right)
                     body = (f"<h1>{heading}{suffix}</h1>"
-                            f'<p class="lead">{len(items):,} royalty-free {esc(sub)} {what} (up to 8K). '
+                            f'<p class="lead">{len(items):,} royalty-free {esc(shown(sub))} {what} (up to 8K). '
                             f'Open any preview for details, or hit License to buy it instantly.</p>'
                             f'<div class="g-tabs">{tabs}</div>{switch}'
                             f'<div class="g-grid">{"".join(card(a) for a in chunk)}</div>'
                             f'{pgr}')
                     kinds = "Images & Videos" if not view else label
                     pg = page_shell(
-                        title=f"{sub}, {cat} Stock {kinds}{suffix} | Stockflow.media",
-                        desc=f"{len(items):,} {sub} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
+                        title=f"{shown(sub)}, {cat} Stock {kinds}{suffix} | Stockflow.media",
+                        desc=f"{len(items):,} {shown(sub)} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
                              f"royalty-free license, instant download from $1.",
                         canonical=url if not view else base, og_image=chunk[0]["preview"],
-                        breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (sub, base)],
+                        breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (shown(sub), base)],
                         body=body, extra_graph=None if view else [media_node(a) for a in chunk],
                         prev_url=prev_u, next_url=next_u, depth=3, pager_html=pgr)
                     wfile(sd / name, pg)
@@ -829,9 +866,9 @@ def build(tree):
                     graph.append(pn)
                 pg = page_shell(
                     title=f"{a['title']} | Stockflow.media",
-                    desc=cut_words(a["desc"] or a["title"], 150) + f" Royalty-free {sub} stock, instant download.",
+                    desc=cut_words(a["desc"] or a["title"], 150) + f" Royalty-free {shown(sub)} stock, instant download.",
                     canonical=a["page"], og_image=a["preview"],
-                    breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (sub, base), (a["title"], a["page"])],
+                    breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (shown(sub), base), (a["title"], a["page"])],
                     body=asset_body(a, cat, cat_url, sub, base, related),
                     extra_graph=graph, depth=2)
                 wfile(adir / f"{a['id']}.html", pg)
@@ -891,12 +928,14 @@ def write_assets_json(rows):
             price = float((r.get("Price") or "").strip())
         except Exception:
             price = 1
+        sub = (r.get("Catagory_Sub") or "").strip()
         out.append({
             "id": fid,
             "title": _deemdash(title),      # Sheet name: search and order records use it
             "seo_title": titles[fid],       # what cards and the pop-up show
             "category": (r.get("Category") or "").strip(),
-            "subcategory": (r.get("Catagory_Sub") or "").strip(),
+            "subcategory": sub,
+            **({"subName": shown(sub)} if shown(sub) != sub else {}),
             "sub": (r.get("Sub") or "").strip(),
             "description": _deemdash((r.get("Description") or "").strip()),
             "thumbnail": thumb,
@@ -909,6 +948,7 @@ def write_assets_json(rows):
             "featured": (r.get("Featured") or "").strip().lower() in ("true", "1"),
             "fileFormat": m.group(1) if m else "",
             "assetFormat": (r.get("Assets Format") or "").strip(),
+            **clip_facts(fid, is_video(preview)),
         })
     ddir = ROOT / "data"
     ddir.mkdir(exist_ok=True)

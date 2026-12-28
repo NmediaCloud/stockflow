@@ -202,6 +202,9 @@ function runSearch(query) {
     let words = searchWords(query);
     const useful = words.filter(w => !SEARCH_SKIP.has(w));
     if (useful.length) words = useful;
+    // FT-9: a full new collection name ("Juices & Soft Drinks") opens that collection's clips
+    const named = words.length > 1 && Object.keys(shownNames).find(s => searchWords(shownNames[s]).join(' ') === words.join(' '));
+    if (named) words = searchWords(named);
     const st = { query, count: allVideos.length, words, hits: null, exact: true };
     if (words.length) {
         // one word in its usual forms: cake, cakes / dishes, dish / berries, berry
@@ -538,12 +541,17 @@ function selectCategoryByName(name) {
 }
 window.selectCategoryByName = selectCategoryByName;
 
+// FT-9: what visitors read for a collection; data-name, links and filters keep the Sheet name
+let shownNames = {};
+function shownCollection(sub) { return shownNames[sub] || sub; }
 // Build the category/subcategory/sub indexes from allVideos (used by both load paths)
 function indexVideos() {
     categories = new Set();
     subcategories = {};
     subs = {};
+    shownNames = {};
     allVideos.forEach(video => {
+        if (video.subName) shownNames[video.subcategory] = video.subName;
         if (!video.category) return;
         categories.add(video.category);
         if (!subcategories[video.category]) subcategories[video.category] = new Set();
@@ -781,7 +789,7 @@ function buildSubcategoryButtons(category) {
     container.innerHTML = '';
     title.textContent = `${category} Types`;
 
-    const sortedSubs = Array.from(subcategories[category]).sort();
+    const sortedSubs = Array.from(subcategories[category]).sort((a, b) => shownCollection(a) < shownCollection(b) ? -1 : 1);
     sortedSubs.forEach(sub => {
         // DeepSeek 2026-12-21 (user): count only rows in the chosen format; hide chips with 0 in it.
         const count = allVideos.filter(v => v.category === category && v.subcategory === sub && matchesAssetFormat(v)).length;
@@ -790,7 +798,7 @@ function buildSubcategoryButtons(category) {
         const btn = document.createElement('button');
         btn.setAttribute('data-name', sub);
         btn.className = 'subcategory-btn px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm';
-        btn.textContent = `${sub} (${count})`;
+        btn.textContent = `${shownCollection(sub)} (${count})`;
         btn.onclick = (e) => selectSubcategory(sub, e);
 
         container.appendChild(btn);
@@ -1006,7 +1014,7 @@ function updateFilterCounts() {
         const nm = btn.getAttribute('data-name');
         const c = best(counts.get(nm));
         btn.style.display = (c === '0' && nm !== active) ? 'none' : '';
-        btn.textContent = `${nm} (${c})`;
+        btn.textContent = `${selector.startsWith('.subcategory') ? shownCollection(nm) : nm} (${c})`;
     });
     chips('.subcategory-btn[data-name]', tally(inCat, v => v.subcategory), selectedSubcategory);
     chips('.sub-btn[data-name]', tally(inSubcat, v => v.sub), selectedSub);
@@ -1067,7 +1075,7 @@ function createVideoCard(video) {
         ? `<span class="absolute top-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">${video.format}</span>`
         : '';
     const playBadge = isVideo
-        ? `<span class="absolute bottom-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">▶︎ Video</span>`
+        ? `<span class="absolute bottom-2 left-2 bg-black/70 text-white px-2 py-0.5 rounded text-[11px] font-medium">▶︎ Video${video.len ? ` · ${escHtml(video.len)}` : ''}</span>`
         : '';
     const ext = video.fileFormat
         ? `<span class="ml-1.5 text-[10px] text-gray-500 uppercase">${video.fileFormat}</span>`

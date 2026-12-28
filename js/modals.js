@@ -104,12 +104,16 @@ function openModal(video) {
     // Update Text Metadata
     document.getElementById('modalTitle').innerText       = _shownTitle(video);
     document.getElementById('modalCategory').innerText    = video.category;
-    document.getElementById('modalSubcategory').innerText = video.subcategory || 'N/A';
+    document.getElementById('modalSubcategory').innerText = video.subName || video.subcategory || 'N/A';
     document.getElementById('modalSub').innerText         = video.sub || 'N/A';
     document.getElementById('modalFormat').innerText      = video.format;
     document.getElementById('modalResolution').innerText  = video.resolution;
     document.getElementById('modalPrice').innerText       = video.price;
     document.getElementById('modalDescription').innerText = video.description;
+    // FT-9: length, frame rate and size when known; how clips are made (videos only)
+    const factsEl = document.getElementById('modalClipFacts'), madeEl = document.getElementById('modalMade');
+    if (factsEl) factsEl.innerText = [video.len, video.fps && `${video.fps} fps`, video.mb && `${video.mb} MB`].filter(Boolean).join(' · ');
+    if (madeEl) madeEl.style.display = /\.(mp4|mov|m4v|webm)$/i.test((video.preview || '').split('?')[0]) ? '' : 'none';
 
     // --- Area 2 Mount: File Format Display (Raw String from Sheet) ---
     const fileFormatEl = document.getElementById('modalFileFormat');
