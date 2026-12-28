@@ -233,6 +233,12 @@
             body.nm-light nav:has(#walletDisplay[style*="none"]) #loginButton { font-size: 12.5px !important; padding: 7px 10px !important; }
         }
         @media (max-width: 374px) { body.nm-light nav img { display: none !important; } }
+        /* Claude 2026-12-27 (N5): desktop header says About in words too */
+        @media (min-width: 769px) {
+            body.nm-light nav a[href="/about/"] { margin: 0 6px 0 2px !important; padding: 8px 4px; font-size: 14px !important; font-weight: 600; color: #4E4A46 !important; }
+            body.nm-light nav a[href="/about/"] svg { display: none !important; }
+            body.nm-light nav a[href="/about/"] .nav-word { display: inline !important; }
+        }
 
         /* === Navigation & Header Mobile Fix === */
         @media (max-width: 768px) {
