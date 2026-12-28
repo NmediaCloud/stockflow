@@ -17,9 +17,57 @@ let subs = {};
 let selectedCategory = null;
 let selectedSubcategory = null;
 let selectedSub = null;
-let selectedFormat = 'all';
+let selectedFormat = '16:9';
 // --- NEW: TIER 1 DYNAMIC FORMAT TRACKER ---
 let currentAssetFormat = 'All';
+// VF (user, 2026-12-27): Videos are the default. The Sheet's name for the video format, and whether the visitor
+// picked All or Photos themselves; their own pick stays until they change it or reload the page.
+let videoFormatName = null;
+let formatChosen = false;
+function videosFirst() { return !!videoFormatName && !formatChosen; }
+// Same for the shape: Wide 16:9 until the visitor picks another one
+const DEFAULT_SHAPE = '16:9';
+const SHAPE_NAMES = { '16:9': 'wide 16:9', '9:16': 'vertical 9:16', '1:1': 'square 1:1' };
+let shapeChosen = false;
+// What to show, in this order, until something is found: [format, shape]. A visitor's own pick is never changed.
+function viewSteps() {
+    const f = videosFirst() ? videoFormatName : currentAssetFormat;
+    const shapes = shapeChosen ? [selectedFormat] : [DEFAULT_SHAPE, 'all'];
+    const steps = shapes.map(x => [f, x]);
+    if (videosFirst()) shapes.forEach(x => steps.push(['All', x]));
+    return steps;
+}
+function inStep(v, step) {
+    return (step[0] === 'All' || (v.assetFormat || '').trim().toUpperCase() === step[0].toUpperCase())
+        && (step[1] === 'all' || (v.format || '') === step[1]);
+}
+let viewStep = 0;      // 0 = the default (or the visitor's pick) had results
+function useStep(steps, i) {
+    viewStep = i;
+    currentAssetFormat = steps[i][0];
+    selectedFormat = steps[i][1];
+    markFormatButtons();
+}
+// "120" videos, or "16 photos" where there are no videos
+function stepLabel(n, step) {
+    return n.toLocaleString() + (n && videosFirst() && step[0] === 'All' ? ' photos' : '');
+}
+function assetWord() {
+    return currentAssetFormat === 'All' ? 'Assets' : formatLabel(currentAssetFormat);
+}
+function markFormatButtons() {
+    document.querySelectorAll('.asset-format-btn').forEach(btn => {
+        const on = btn.getAttribute('data-format') === currentAssetFormat;
+        btn.classList.toggle('active', on);
+        btn.classList.toggle('border-orange-500', on);
+        btn.classList.toggle('text-orange-500', on);
+        btn.classList.toggle('border-gray-700', !on);
+        btn.classList.toggle('text-gray-400', !on);
+    });
+    document.querySelectorAll('.format-btn[data-name]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-name') === selectedFormat);
+    });
+}
 // Claude 2026-12-27 (user, FT-1/FT-3): what visitors read. The Sheet title stays in video.title for search and orders.
 function shownTitle(v) { return (v && (v.seo_title || v.title)) || ''; }
 // Cards only (N1): without the collection words before the first colon, so neighbouring cards read differently
@@ -62,22 +110,17 @@ function generateAssetFormatBar() {
     container.innerHTML = html;
     const besideResults = document.getElementById('resultFormatBar');
     if (besideResults) besideResults.innerHTML = html;
+    videoFormatName = formatsMap.get('mp4 (high res)') || null;
+    if (videosFirst()) currentAssetFormat = videoFormatName;
+    markFormatButtons();
     // Claude 2026-12-21: fill labels/counts now; the Catalog first view never runs filterVideos()
     if (typeof updateFilterCounts === 'function') updateFilterCounts();
 }
 // Handles the click and highlighting
 function filterByAssetFormat(format) {
     currentAssetFormat = format;
-
-    document.querySelectorAll('.asset-format-btn').forEach(btn => {
-        if (btn.getAttribute('data-format') === format) {
-            btn.classList.add('active', 'border-orange-500', 'text-orange-500');
-            btn.classList.remove('border-gray-700', 'text-gray-400');
-        } else {
-            btn.classList.remove('active', 'border-orange-500', 'text-orange-500');
-            btn.classList.add('border-gray-700', 'text-gray-400');
-        }
-    });
+    formatChosen = format !== videoFormatName;
+    markFormatButtons();
     // DeepSeek 2026-12-21 (user): rebuild the chip counts for the newly chosen format and re-mark the active
     // selection, clearing it if it now has 0 rows. If no category is chosen (Catalog view), re-render catalog
     // totals with format-aware counts. Then re-filter the grid.
@@ -91,7 +134,7 @@ function filterByAssetFormat(format) {
     if (selectedSubcategory) {
         const cnt = allVideos.filter(v => v.category === selectedCategory && v.subcategory === selectedSubcategory
             && matchesAssetFormat(v)).length;
-        if (cnt === 0) {
+        if (cnt === 0 && !videosFirst()) {
             selectedSubcategory = null;
             selectedSub = null;
             const subSection = document.getElementById('subSection');
@@ -104,9 +147,6 @@ function filterByAssetFormat(format) {
                 btn.classList.toggle('active', btn.getAttribute('data-name') === `${selectedSub}`);
             });
         }
-    }
-    if (selectedCategory === null) {
-        if (typeof renderCatalog === 'function') renderCatalog();
     }
     // CRITICAL FIX: Directly call your master rendering function!
     filterVideos();
@@ -238,6 +278,18 @@ function showSearchNote() {
     if (!note) return;
     const s = searchState;
     const q = currentSearch();
+    if (viewStep > 0 && filteredVideos.length && (!q || !s.words.length || (s.exact && s.hits.size))) {
+        const where = q ? `for "${document.getElementById('searchInput').value.trim()}"` : 'here';
+        const noVideos = videosFirst() && currentAssetFormat === 'All';
+        const shape = shapeChosen && selectedFormat !== 'all' ? `${SHAPE_NAMES[selectedFormat] || selectedFormat} ` : '';
+        const only = document.createElement('p');
+        only.className = 'search-note-line';
+        only.textContent = noVideos ? `No ${shape}videos ${where} yet. Showing photos:`
+            : `No wide 16:9 ${assetWord().toLowerCase()} ${where} yet. Showing other shapes:`;
+        note.replaceChildren(only);
+        note.classList.remove('hidden');
+        return;
+    }
     if (!q || !s.words.length || (s.exact && s.hits.size)) { note.classList.add('hidden'); note.innerHTML = ''; return; }
     const line = document.createElement('p');
     line.className = 'search-note-line';
@@ -437,7 +489,20 @@ function renderCatalog() {
     document.getElementById('resultFormatBar')?.classList.add('hidden');
     // DeepSeek 2026-12-21 (user): when a specific format is chosen the catalog tiles must show format-aware
     // counts, so rebuild from the live videos (the cached snapshot is used only for the 'All' view).
-    const data = (currentAssetFormat === 'All' && catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
+    // VF: usual covers, counts for the chosen format and shape; a photo-only category shows its photos
+    const loaded = allVideos.length > 0;
+    let data = (catalogData && catalogData.length) ? catalogData : buildCatalogFromVideos();
+    const steps = viewSteps();
+    if (loaded) {
+        useStep(steps, 0);
+        data = data.map(c => {
+            for (const step of steps) {
+                const n = allVideos.filter(v => v.category === c.name && inStep(v, step)).length;
+                if (n) return { ...c, badge: step[0] === 'All' && videosFirst() ? stepLabel(n, step) : `${n.toLocaleString()} ${assetWord().toLowerCase()}` };
+            }
+            return null;
+        }).filter(Boolean);
+    }
     if (!data || !data.length) return false;
     grid.innerHTML = data.map(c => `
         <div class="group cursor-pointer" onclick="selectCategoryByName('${c.name.replace(/'/g, "\\'")}')">
@@ -445,7 +510,7 @@ function renderCatalog() {
                 <div class="relative aspect-[4/3] bg-[#0b0b0b] overflow-hidden">
                     <img src="${c.cover}" alt="${c.name} stock assets" loading="lazy" decoding="async"
                          class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
-                    <span class="absolute bottom-2 right-2 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md">${c.count.toLocaleString()} assets</span>
+                    ${loaded ? `<span class="absolute bottom-2 right-2 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md">${c.badge}</span>` : ''}
                 </div>
                 <div class="p-3">
                     <h3 class="text-[15px] font-bold text-gray-100">${c.name}</h3>
@@ -455,11 +520,14 @@ function renderCatalog() {
         </div>`).join('');
     const lm = document.getElementById('loadMoreSection');
     if (lm) lm.classList.add('hidden');
-    const total = data.reduce((s, c) => s + c.count, 0);
+    const total = loaded ? allVideos.length : data.reduce((s, c) => s + c.count, 0);
     const rc = document.getElementById('resultCount');
-    if (rc) rc.textContent = `${total.toLocaleString()} Assets`;
+    if (rc) rc.textContent = `${total.toLocaleString()} Assets`;      // the whole library
     const st = document.getElementById('status-text');
-    if (st) st.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>Catalog, pick a category to explore ${total.toLocaleString()} assets`;
+    const shown = loaded ? allVideos.filter(v => inStep(v, steps[0])).length : total;
+    const what = (loaded && selectedFormat !== 'all' ? `${SHAPE_NAMES[selectedFormat] || selectedFormat} ` : '') + (loaded ? assetWord().toLowerCase() : 'assets');
+    if (st) st.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>Catalog, pick a category to explore ${shown.toLocaleString()} ${what}`;
+    if (loaded) updateFilterCounts();
     return true;
 }
 function selectCategoryByName(name) {
@@ -716,7 +784,7 @@ function buildSubcategoryButtons(category) {
     sortedSubs.forEach(sub => {
         // DeepSeek 2026-12-21 (user): count only rows in the chosen format; hide chips with 0 in it.
         const count = allVideos.filter(v => v.category === category && v.subcategory === sub && matchesAssetFormat(v)).length;
-        if (count === 0) return;
+        if (count === 0 && !videosFirst()) return;
 
         const btn = document.createElement('button');
         btn.setAttribute('data-name', sub);
@@ -767,7 +835,7 @@ function buildSubButtons(catSubKey) {
         // sub within selectedCategory + selectedSubcategory exactly as filterVideos() does.
         const count = allVideos.filter(v => v.category === selectedCategory && v.subcategory === selectedSubcategory
             && v.sub === sub && matchesAssetFormat(v)).length;
-        if (count === 0) return;
+        if (count === 0 && !videosFirst()) return;
 
         const btn = document.createElement('button');
         btn.setAttribute('data-name', sub);
@@ -812,6 +880,21 @@ function filterVideos() {
     const searchTerm = currentSearch();
     const search = searchTerm ? runSearch(searchTerm) : null;
 
+    // VF: home without a search = the category tiles, whatever format is chosen
+    if (selectedCategory === null && !searchTerm && renderCatalog()) return;
+    // VF: nothing here in the default format and shape: widen step by step instead of an empty page
+    const steps = viewSteps();
+    const found = steps.map(() => false);
+    for (const v of allVideos) {
+        if (selectedCategory !== null && v.category !== selectedCategory) continue;
+        if (selectedSubcategory && v.subcategory !== selectedSubcategory) continue;
+        if (selectedSub && v.sub !== selectedSub) continue;
+        if (search && search.hits && !search.hits.has(v)) continue;
+        steps.forEach((step, i) => { if (!found[i] && inStep(v, step)) found[i] = true; });
+        if (found[0]) break;
+    }
+    useStep(steps, Math.max(0, found.indexOf(true)));
+
     filteredVideos = allVideos.filter(video => {
         // No category picked: show featured only, EXCEPT when searching,
         // a search from the Catalog view must cover the whole library.
@@ -840,14 +923,14 @@ function filterVideos() {
 
     loadMore();
 
-    document.getElementById('resultCount').textContent = `${filteredVideos.length} Assets`;
+    document.getElementById('resultCount').textContent = `${filteredVideos.length.toLocaleString()} ${assetWord()}`;
 
     const statusEl = document.getElementById('status-text');
     if (filteredVideos.length === 0) {
         statusEl.innerHTML = `<span class="text-gray-400 flex items-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" /></svg> No Assets match your filters</span>`;
     } else {
         // THE FIX: Removed the duplicate } else { that was right here!
-        statusEl.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} assets loaded`;
+        statusEl.innerHTML = `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} ${assetWord().toLowerCase()} loaded`;
     }
     showSearchNote();
     updateFilterCounts();
@@ -857,95 +940,90 @@ function filterVideos() {
 // Groups: asset format, category, subcategory, sub (Types), aspect (v.format), search text. Counts span the
 // whole library (the "featured only" rule is NOT applied). Labels are written from data-name so the active
 // matching stays correct once a count is present. Catalog / aspect buttons keep an icon and get a count span.
+// VF: each number is what the visitor gets after clicking, including the widening above ("16 photos" = no videos there).
 function updateFilterCounts() {
-    const mF = (v) => (currentAssetFormat === 'All' || ((v.assetFormat || '').trim().toUpperCase() === (currentAssetFormat || '').toUpperCase()));
-    const mA = (v, f) => (String(f).toLowerCase() === 'all' ? true : ((v.format || '').toLowerCase() === String(f).toLowerCase()));
     const st = currentSearch();
     const hits = st ? runSearch(st).hits : null;
+    const pickedCat = v => selectedCategory === null || v.category === selectedCategory;
+    const pickedSubcat = v => !selectedSubcategory || v.subcategory === selectedSubcategory;
+    const pickedSub = v => !selectedSub || v.sub === selectedSub;
+    const inSearch = hits ? allVideos.filter(v => hits.has(v)) : allVideos;
+    const inCat = inSearch.filter(pickedCat);
+    const inSubcat = inCat.filter(pickedSubcat);
+    const here = inSubcat.filter(pickedSub);
 
-    // Filters except one group (the group the button belongs to)
-    function filters(exclude) {
-        // Claude 2026-12-21: exclude may be a list; a parent group also drops its children
-        const ex = new Set([].concat(exclude));
-        return (v) => {
-            if (!ex.has('category') && selectedCategory !== null && v.category !== selectedCategory) return false;
-            if (!ex.has('subcategory') && selectedSubcategory && v.subcategory !== selectedSubcategory) return false;
-            if (!ex.has('sub') && selectedSub && v.sub !== selectedSub) return false;
-            if (!ex.has('aspect') && selectedFormat !== 'all' && !mA(v, selectedFormat)) return false;
-            if (!ex.has('asset') && !mF(v)) return false;
-            if (!ex.has('search') && hits && !hits.has(v)) return false;
-            return true;
-        };
+    const steps = viewSteps();
+    // rows per name and step, in one pass
+    function tally(rows, key) {
+        const out = new Map();
+        for (const v of rows) {
+            const k = key(v);
+            if (!out.has(k)) out.set(k, steps.map(() => 0));
+            const n = out.get(k);
+            for (let i = 0; i < steps.length; i++) if (inStep(v, steps[i])) n[i]++;
+        }
+        return out;
     }
-    function count(pred){ let n = 0; for (const v of allVideos){ if (pred(v)) n++; } return n; }
-
-    const baseAll = filters('asset');       // every filter except the asset format
-    const baseCat = filters(['category', 'subcategory', 'sub']);    // asset format + aspect + search (no category/sub/sub)
-    const baseSubcat = filters(['subcategory', 'sub']);
-    const baseSub = filters('sub');
-    const baseAspect = filters('aspect');
+    const best = n => {
+        const i = n ? n.findIndex(x => x > 0) : -1;
+        return i < 0 ? '0' : stepLabel(n[i], steps[i]);
+    };
+    const first = (rows, list) => {
+        for (const step of list) {
+            const n = rows.filter(v => inStep(v, step)).length;
+            if (n) return stepLabel(n, step);
+        }
+        return '0';
+    };
 
     // 1. Assets format bar buttons
+    const shapes = shapeChosen ? [selectedFormat] : [DEFAULT_SHAPE, 'all'];
     document.querySelectorAll('.asset-format-btn[data-name]').forEach(btn => {
         const nm = btn.getAttribute('data-name');
-        const c = (nm === 'All Assets')
-            ? count(v => baseAll(v))
-            : count(v => baseAll(v) && ((v.assetFormat || '').trim().toUpperCase() === String(nm).toUpperCase()));
-        btn.textContent = `${formatLabel(nm)} (${c.toLocaleString()})`;
+        const f = btn.getAttribute('data-format');
+        const n = shapes.map(x => here.filter(v => inStep(v, [f, x])).length).find(x => x > 0) || 0;
+        btn.textContent = `${formatLabel(nm)} (${n.toLocaleString()})`;
     });
     // 2. Category buttons (+ Catalog = total)
+    const cats = tally(inSearch, v => v.category);
+    const everything = tally(inSearch, () => 'x').get('x');
     document.querySelectorAll('.category-btn[data-name]').forEach(btn => {
         const nm = btn.getAttribute('data-name');
-        const c = (nm === 'Catalog') ? count(v => baseCat(v)) : count(v => baseCat(v) && v.category === nm);
-        let sc = btn.querySelector('.btn-count');
-        if (!sc) { sc = document.createElement('span'); sc.className = 'btn-count'; btn.appendChild(sc); }
+        const c = best(nm === 'Catalog' ? everything : cats.get(nm));
         // keep the Catalog icon: the .flex span holds svg + the count go in the span
         const flex = btn.querySelector('span.flex');
         if (flex) {
-            const cSp = flex.querySelector('.btn-count'); 
-            if (!cSp) { const ns = document.createElement('span'); ns.className = 'btn-count'; flex.appendChild(ns); sc = ns; }
-            else { sc = cSp; }
-        }
-        if (flex) sc.textContent = ` (${c.toLocaleString()})`;
-        else btn.textContent = `${nm} (${c.toLocaleString()})`;
-        if (nm !== 'Catalog') btn.style.display = (c === 0 && nm !== selectedCategory) ? 'none' : '';
+            let sc = flex.querySelector('.btn-count');
+            if (!sc) { sc = document.createElement('span'); sc.className = 'btn-count'; flex.appendChild(sc); }
+            sc.textContent = ` (${c})`;
+        } else btn.textContent = `${nm} (${c})`;
+        if (nm !== 'Catalog') btn.style.display = (c === '0' && nm !== selectedCategory) ? 'none' : '';
     });
-    // 3. Subcategory chips (hide 0 except active)
-    const aSubcat = selectedSubcategory;
-    document.querySelectorAll('.subcategory-btn[data-name]').forEach(btn => {
+    // 3. Subcategory chips and 4. Sub (Types) chips (hide 0 except active)
+    const chips = (selector, counts, active) => document.querySelectorAll(selector).forEach(btn => {
         const nm = btn.getAttribute('data-name');
-        const c = count(v => baseSubcat(v) && v.subcategory === nm);
-        btn.style.display = (c === 0 && nm !== aSubcat) ? 'none' : '';
-        btn.textContent = `${nm} (${c.toLocaleString()})`;
+        const c = best(counts.get(nm));
+        btn.style.display = (c === '0' && nm !== active) ? 'none' : '';
+        btn.textContent = `${nm} (${c})`;
     });
-    // 4. Sub (Types) chips (hide 0 except active)
-    const aSub = selectedSub;
-    document.querySelectorAll('.sub-btn[data-name]').forEach(btn => {
-        const nm = btn.getAttribute('data-name');
-        const c = count(v => baseSub(v) && v.sub === nm);
-        btn.style.display = (c === 0 && nm !== aSub) ? 'none' : '';
-        btn.textContent = `${nm} (${c.toLocaleString()})`;
-    });
+    chips('.subcategory-btn[data-name]', tally(inCat, v => v.subcategory), selectedSubcategory);
+    chips('.sub-btn[data-name]', tally(inSubcat, v => v.sub), selectedSub);
     // 5. Aspect buttons (static in index.html; keep the icon, show count in .btn-count)
+    const f = steps[0][0];
+    const otherShapes = here.some(v => inStep(v, [f, 'all']));
     document.querySelectorAll('.format-btn[data-name]').forEach(btn => {
         const nm = btn.getAttribute('data-name');
-        const c = count(v => baseAspect(v) && mA(v, nm));
+        const list = [[f, nm]];
+        // 16:9 is the default: it shows other video shapes before photos, so its own number is then 0
+        if (videosFirst() && !(nm === DEFAULT_SHAPE && otherShapes)) list.push(['All', nm]);
         const sc = btn.querySelector('.btn-count');
-        if (sc) sc.textContent = ` (${c.toLocaleString()})`;
+        if (sc) sc.textContent = ` (${first(here, list)})`;
     });
 }
 function filterByFormat(format, e) {
     selectedFormat = format;
-
-    document.querySelectorAll('.format-btn').forEach(btn => {
-        btn.classList.remove('active');
-    });
-
-    const evt = e || window.event;
-    if (evt && (evt.currentTarget || evt.target)) {
-        const targetBtn = evt.currentTarget || evt.target;
-        targetBtn.classList.add('active');
-    }
+    shapeChosen = format !== DEFAULT_SHAPE;
+    markFormatButtons();
 
     filterVideos();
 }
@@ -971,7 +1049,7 @@ function loadMore() {
     }
 
     document.getElementById('status-text').innerHTML =
-        `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} Assets loaded`;
+        `<span class="inline-block w-2 h-2 bg-orange-500 rounded-full mr-2"></span>${displayedVideos.length} of ${filteredVideos.length} ${assetWord().toLowerCase()} loaded`;
 }
 function createVideoCard(video) {
     // Gallery-style card: dark tile, object-cover image, orange accents, quick lazy load.
