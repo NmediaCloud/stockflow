@@ -487,6 +487,7 @@ function renderCatalog() {
     const grid = document.getElementById('video-grid');
     document.getElementById('searchNote')?.classList.add('hidden');
     document.getElementById('resultFormatBar')?.classList.add('hidden');
+    document.getElementById('resultShapeBar')?.classList.add('hidden');
     // DeepSeek 2026-12-21 (user): when a specific format is chosen the catalog tiles must show format-aware
     // counts, so rebuild from the live videos (the cached snapshot is used only for the 'All' view).
     // VF: usual covers, counts for the chosen format and shape; a photo-only category shows its photos
@@ -916,6 +917,7 @@ function filterVideos() {
     });
     if (search && search.hits) filteredVideos = mixPhotosAndVideos(filteredVideos, search.hits);
     document.getElementById('resultFormatBar')?.classList.toggle('hidden', !searchTerm || (search.hits && !search.hits.size));
+    document.getElementById('resultShapeBar')?.classList.toggle('hidden', !searchTerm || (search.hits && !search.hits.size));
 
     currentLoadIndex = 0;
     displayedVideos = [];
@@ -1017,7 +1019,9 @@ function updateFilterCounts() {
         // 16:9 is the default: it shows other video shapes before photos, so its own number is then 0
         if (videosFirst() && !(nm === DEFAULT_SHAPE && otherShapes)) list.push(['All', nm]);
         const sc = btn.querySelector('.btn-count');
-        if (sc) sc.textContent = ` (${first(here, list)})`;
+        const label = first(here, list);
+        // the row beside the results stays on one line: the note above it already says these are photos
+        if (sc) sc.textContent = ` (${btn.closest('#resultShapeBar') ? label.replace(/ photos$/, '') : label})`;
     });
 }
 function filterByFormat(format, e) {

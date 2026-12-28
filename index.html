@@ -319,6 +319,12 @@
         /* Claude 2026-12-27 (FT-4): "no exact match" line above the results */
         #resultFormatBar { flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 13px; font-weight: 700; }
         #resultFormatBar:not(.hidden) { display: flex; }
+        #resultShapeBar { display: none; }
+        @media (max-width: 640px) {
+            #resultShapeBar:not(.hidden) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+            #resultShapeBar .format-btn { padding: 9px 9px !important; font-size: 12px !important; gap: 5px; white-space: nowrap; }
+            .shape-ic { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
+        }
         @media (max-width: 640px) { #resultFormatBar { gap: 6px; font-size: 12px; } #resultFormatBar .asset-format-btn { padding: 9px 9px !important; font-size: 12px !important; white-space: nowrap; } }
         .search-note-line { font-size: 16px; font-weight: 700; color: #3b332c; margin: 12px 0 8px; }
         .search-note-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #5b5048; }
@@ -1624,6 +1630,12 @@ async function submitClaim(type) {
         <div id="searchNote" class="hidden" role="status"></div>
         <!-- N3: same Photos / Videos buttons again, right above the search results -->
         <div id="resultFormatBar" class="hidden" role="group" aria-label="Show photos or videos"></div>
+        <!-- Claude 2026-12-27 (N6): phones only, the Dimensions choice again beside the results -->
+        <div id="resultShapeBar" class="hidden" role="group" aria-label="Choose the shape">
+            <button onclick="filterByFormat('16:9', event)" data-name="16:9" class="format-btn active rounded-lg font-bold transition shadow-sm cursor-pointer flex items-center"><span class="shape-ic" style="width:15px;height:9px" aria-hidden="true"></span>Wide <span class="btn-count"></span></button>
+            <button onclick="filterByFormat('9:16', event)" data-name="9:16" class="format-btn rounded-lg font-bold transition shadow-sm cursor-pointer flex items-center"><span class="shape-ic" style="width:8px;height:14px" aria-hidden="true"></span>Vertical <span class="btn-count"></span></button>
+            <button onclick="filterByFormat('1:1', event)" data-name="1:1" class="format-btn rounded-lg font-bold transition shadow-sm cursor-pointer flex items-center"><span class="shape-ic" style="width:11px;height:11px" aria-hidden="true"></span>Square <span class="btn-count"></span></button>
+        </div>
     </div>
 
     <main class="max-w-7xl mx-auto px-6 pb-16">
@@ -2112,7 +2124,7 @@ async function submitClaim(type) {
     <script src="js/config.js"></script>
     <script type="module" src="js/auth.js?v=3"></script>
     <script src="js/wallet.js?v=16"></script>
-    <script src="js/videos.js?v=19"></script>
+    <script src="js/videos.js?v=20"></script>
     <script src="js/modals.js?v=12"></script>
 
       <script>
