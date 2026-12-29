@@ -72,6 +72,10 @@ MADE_WITH = "Made with AI tools, then selected and finished by the Stockflow tea
 # {File_ID: {len, sec, fps, mb}}, measured by the Meta & SEO lead. No row or no value = not shown.
 _facts_file = Path(__file__).resolve().parent / "clip_facts.json"
 CLIP_FACTS = json.loads(_facts_file.read_text(encoding="utf-8")) if _facts_file.exists() else {}
+_texts_file = Path(__file__).resolve().parent / "collection_texts.json"
+_texts_raw = json.loads(_texts_file.read_text(encoding="utf-8")) if _texts_file.exists() else []
+COLLECTION_TEXTS = {(e["category"], e["collection"]): e for e in _texts_raw}
+MICROSCOPIC_DISCLAIMER = COLLECTION_TEXTS.get(("Microscopic", None), {}).get("disclaimer", "")
 
 
 def shown(sub):
@@ -787,14 +791,21 @@ def build(tree):
             sub_url = f"{SITE}/gallery/{cslug}/{slug(sub)}/"
             scover = next((a["thumb"] for a in assets if a["featured"]), assets[0]["thumb"])
             sub_tiles.append(tile(shown(sub), sub_url, scover, len(assets), "collection"))
+        cat_entry = COLLECTION_TEXTS.get((cat, None))
+        cat_lead = (esc(cat_entry["text"]) if cat_entry and cat_entry.get("text")
+                    else f'Browse {len(cat_assets):,} royalty-free {esc(cat)} assets across '
+                         f'{len(subs)} collections. Pay once, use forever in one project. Instant download at Stockflow.media.')
+        cat_desc = (cat_entry["meta"] if cat_entry and cat_entry.get("meta")
+                    else f"{len(cat_assets):,} premium {cat} stock images and videos in up to 8K. "
+                         f"{len(subs)} collections, royalty-free, instant download from $1.")
+        cat_disc = (f'<p style="margin:-4px 0 18px;font-size:13px;opacity:.8">{esc(MICROSCOPIC_DISCLAIMER)}</p>'
+                    if cat == "Microscopic" and MICROSCOPIC_DISCLAIMER else "")
         body = (f"<h1>{esc(cat)}, Stock Images &amp; Footage</h1>"
-                f'<p class="lead">Browse {len(cat_assets):,} royalty-free {esc(cat)} assets across '
-                f'{len(subs)} collections. Pay once, use forever in one project. Instant download at Stockflow.media.</p>'
+                f'<p class="lead">{cat_lead}</p>{cat_disc}'
                 f'<div class="g-grid">{"".join(sub_tiles)}</div>')
         pg = page_shell(
             title=f"{cat} Stock Images & Footage, Royalty-Free | Stockflow.media",
-            desc=f"{len(cat_assets):,} premium {cat} stock images and videos in up to 8K. "
-                 f"{len(subs)} collections, royalty-free, instant download from $1.",
+            desc=cat_desc,
             canonical=cat_url, og_image=cover,
             breadcrumb=[home_crumb, gal_crumb, (cat, cat_url)],
             body=body, depth=2)
@@ -839,17 +850,24 @@ def build(tree):
                     next_u = url_of(p + 1) if p < pages else None
                     suffix = f", Page {p}" if p > 1 else ""
                     pgr = pager(base, p, pages, view)   # goes in the header subbar (top-right)
+                    sub_entry = COLLECTION_TEXTS.get((cat, sub)) if (view == "" and p == 1) else None
+                    sub_lead = (esc(sub_entry["text"]) if sub_entry and sub_entry.get("text")
+                                else f'{len(items):,} royalty-free {esc(shown(sub))} {what} (up to 8K). '
+                                     f'Open any preview for details, or hit License to buy it instantly.')
+                    sub_desc = (sub_entry["meta"] if sub_entry and sub_entry.get("meta")
+                                else f"{len(items):,} {shown(sub)} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
+                                     f"royalty-free license, instant download from $1.")
+                    sub_disc = (f'<p style="margin:-4px 0 18px;font-size:13px;opacity:.8">{esc(MICROSCOPIC_DISCLAIMER)}</p>'
+                                if cat == "Microscopic" and MICROSCOPIC_DISCLAIMER else "")
                     body = (f"<h1>{heading}{suffix}</h1>"
-                            f'<p class="lead">{len(items):,} royalty-free {esc(shown(sub))} {what} (up to 8K). '
-                            f'Open any preview for details, or hit License to buy it instantly.</p>'
+                            f'<p class="lead">{sub_lead}</p>{sub_disc}'
                             f'<div class="g-tabs">{tabs}</div>{switch}'
                             f'<div class="g-grid">{"".join(card(a) for a in chunk)}</div>'
                             f'{pgr}')
                     kinds = "Images & Videos" if not view else label
                     pg = page_shell(
                         title=f"{shown(sub)}, {cat} Stock {kinds}{suffix} | Stockflow.media",
-                        desc=f"{len(items):,} {shown(sub)} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
-                             f"royalty-free license, instant download from $1.",
+                        desc=sub_desc,
                         canonical=url if not view else base, og_image=chunk[0]["preview"],
                         breadcrumb=[home_crumb, gal_crumb, (cat, cat_url), (shown(sub), base)],
                         body=body, extra_graph=None if view else [media_node(a) for a in chunk],
@@ -1004,6 +1022,43 @@ def sync_index_meta(total):
     print(f"index.html: {n} meta count(s) -> {claim} (catalogue {total:,})", flush=True)
 
 
+def collections_block(tree):
+    cols = []
+    for cat, subs in tree.items():
+        cat_url = f"{SITE}/gallery/{slug(cat)}/"
+        n_cat = sum(len(a) for a in subs.values())
+        links = "".join(
+            f'<li><a href="{cat_url}{slug(sub)}/">{esc(shown(sub))}</a> <span>({len(items):,})</span></li>'
+            for sub, items in sorted(subs.items(), key=lambda x: shown(x[0]).lower()))
+        cols.append(f'<div class="sfc-group"><h3><a href="{cat_url}">{esc(cat)}</a> <span>({n_cat:,})</span></h3>'
+                    f'<ul>{links}</ul></div>')
+    css = ("<style>"
+           ".sfc{max-width:1200px;margin:56px auto 0;padding:32px 20px 0;border-top:1px solid #DDD6CF;color:#4E4A46}"
+           ".sfc h2{font-size:22px;font-weight:700;margin:0 0 20px}"
+           ".sfc h3{font-size:15px;font-weight:700;margin:0 0 8px}"
+           ".sfc ul{list-style:none;margin:0 0 24px;padding:0;columns:4 220px;column-gap:28px}"
+           ".sfc li{break-inside:avoid;font-size:14px;line-height:1.35;padding:5px 0}"
+           ".sfc a{color:inherit;text-decoration:none}"
+           ".sfc a:hover,.sfc a:focus-visible{text-decoration:underline}"
+           ".sfc span{color:#6E6862;font-size:12px;font-weight:400}"
+           "body:not(.nm-light) .sfc{color:#F3F4F6;border-color:#3A3F46}"
+           "body:not(.nm-light) .sfc span{color:#9CA3AF}"
+           "@media (max-width:640px){.sfc ul{columns:2;column-gap:18px}.sfc li{padding:9px 0}}"
+           "</style>")
+    return (f'{css}<section class="sfc" aria-labelledby="sfc-title"><h2 id="sfc-title">Browse all collections</h2>'
+            f'{"".join(cols)}</section>')
+
+
+def sync_collections_block(tree):
+    """Fill the space between the two markers in index.html. Everything else stays untouched."""
+    a, b = "<!-- COLLECTIONS START -->", "<!-- COLLECTIONS END -->"
+    src = ROOT / "index.html"
+    text = src.read_text(encoding="utf-8")
+    if text.count(a) != 1 or text.count(b) != 1 or text.index(a) > text.index(b):
+        raise SystemExit("STOP: the collections markers in index.html are missing or doubled")
+    wfile(src, text[:text.index(a) + len(a)] + "\n" + collections_block(tree) + "\n" + text[text.index(b):])
+
+
 def extract_shop_ui():
     """Pull the modal stack (login/top-up/download/history/help/about/license…)
     out of browse.html into gallery/shop-ui.html, so the gallery's purchase
@@ -1057,6 +1112,13 @@ def write_sitemaps(page_urls, asset_urls, img_entries):
 
     wfile(ROOT / "sitemap-gallery.xml", urlset(page_urls, "weekly"))
     wfile(ROOT / "sitemap-assets.xml", urlset(asset_urls, "monthly"))
+    idx_lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for name in ("sitemap-pages.xml", "sitemap-gallery.xml", "sitemap-assets.xml",
+                 "sitemap-images-gallery.xml", "sitemap-videos.xml"):
+        idx_lines.append(f"  <sitemap><loc>{xml_esc(f'{SITE}/{name}')}</loc></sitemap>")
+    idx_lines.append("</sitemapindex>")
+    wfile(ROOT / "sitemap.xml", "\n".join(idx_lines))
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
@@ -1176,18 +1238,18 @@ def write_llms_txt():
 
 
 def write_main_sitemap(changed):
-    """sitemap.xml: the pages outside the gallery. The gallery and every file have their own sitemaps.
+    """sitemap-pages.xml: the pages outside the gallery (sitemap.xml is the index of all sitemaps). The gallery and every file have their own sitemaps.
     The date only moves when the catalogue really changed, and index.html carries the same date."""
     src = ROOT / "index.html"
     text = src.read_text(encoding="utf-8")
     m = re.search(r'"dateModified": "(\d{4}-\d\d-\d\d)"', text)
     if not m:
-        print("WARN: no dateModified in index.html, sitemap.xml not written", flush=True)
+        print("WARN: no dateModified in index.html, sitemap-pages.xml not written", flush=True)
         return
     day = datetime.date.today().isoformat() if changed else m.group(1)
     if day != m.group(1):
         wfile(src, text[:m.start(1)] + day + text[m.end(1):])
-    wfile(ROOT / "sitemap.xml", "\n".join([
+    wfile(ROOT / "sitemap-pages.xml", "\n".join([
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         f"  <url><loc>{SITE}/</loc><lastmod>{day}</lastmod></url>",
@@ -1275,11 +1337,7 @@ def write_robots():
     wfile(ROOT / "robots.txt",
           "User-agent: *\n"
           "Allow: /\n\n"
-          f"Sitemap: {SITE}/sitemap.xml\n"
-          f"Sitemap: {SITE}/sitemap-gallery.xml\n"
-          f"Sitemap: {SITE}/sitemap-assets.xml\n"
-          f"Sitemap: {SITE}/sitemap-images-gallery.xml\n"
-          f"Sitemap: {SITE}/sitemap-videos.xml\n")
+          f"Sitemap: {SITE}/sitemap.xml\n")
 
 
 def main():
@@ -1299,6 +1357,7 @@ def main():
 
     page_urls, asset_urls, img_entries, total = build(tree)
     sync_index_meta(total)
+    sync_collections_block(tree)
     extract_shop_ui()
     n_imgs = write_sitemaps(page_urls, asset_urls, img_entries)
     n_vids = write_video_sitemap(tree)

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://stockflow.media/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://stockflow.media/about/</loc></url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://stockflow.media/sitemap-pages.xml</loc></sitemap>
+  <sitemap><loc>https://stockflow.media/sitemap-gallery.xml</loc></sitemap>
+  <sitemap><loc>https://stockflow.media/sitemap-assets.xml</loc></sitemap>
+  <sitemap><loc>https://stockflow.media/sitemap-images-gallery.xml</loc></sitemap>
+  <sitemap><loc>https://stockflow.media/sitemap-videos.xml</loc></sitemap>
+</sitemapindex>
