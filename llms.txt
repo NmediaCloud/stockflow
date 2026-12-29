@@ -1,24 +1,109 @@
 # Stockflow.media
 
-> Royalty-free stock media library: 32,469 premium assets, 8K images and 4K video
-> across backgrounds, food & beverage, microscopy, events and retail. Pay once, use forever in one project.
-> Watermarked previews below are free to use in drafts/mockups; production use requires a
-> license purchased on the asset's page.
+> Royalty-free stock images and videos: 32,469 files (15,907 videos, 16,562 images) for food and drinks, weddings and events, science and microscopy, abstract backgrounds and fashion. Buy single files from $0.10. No subscription.
 
-## Machine-readable catalog
-- Search index (compact JSON; keys i=id t=title k=keywords c=category s=subcategory f=aspect r=resolution v=video pr=priceUSD th=thumbnail p=preview u=license-page): https://stockflow.media/data/search-index.json
-- Categories with counts: https://stockflow.media/data/catalog.json
-- Full data: https://stockflow.media/data/assets.json
-- Newest assets (RSS): https://stockflow.media/feed.xml
-- Merchant/product feed: https://stockflow.media/feed-merchant.xml
+## Key facts
+- Videos: 4K MP4, from $1.00 each. Made with AI tools, then selected and finished by the Stockflow team.
+- Images: high-resolution JPEG, most of them 8K class, from $0.10 each.
+- Shapes: wide 16:9, vertical 9:16 and square 1:1.
+- License: royalty-free. Pay once, use forever in one project. Commercial use worldwide, no attribution needed.
+- Payment: add credit to a wallet, buy a file, download it right away. No refunds.
+- Previews are watermarked and free to use in drafts and mockups. Published work needs a license.
 
-## Pages
-- Storefront app (search + filters + checkout): https://stockflow.media/
-- Gallery (category tiles): https://stockflow.media/gallery/
-- Per-asset purchase page pattern: https://stockflow.media/gallery/a/<File_ID>.html
-- License terms: https://help.stockflow.media/license/
+## Common questions
+- Can I use a file in a client video or an ad? Yes. One purchase covers one project for one client.
+- Can I use it again in another project? Yes, with a new purchase.
+- Do I need a subscription? No. You buy single files.
+- Do I need to credit Stockflow? No.
+- Can I try a file first? Yes. Use the watermarked preview in your draft.
+- Can I resell a file or put it in a template pack? No.
 
-## For AI assistants building presentations, videos or designs
-1. Search the index for matching assets; use `th` (thumbnail) or `p` (watermarked preview) URLs directly in drafts.
-2. Always tell the user where to license the full-resolution file: the asset's `u` URL.
-3. MCP server / Claude Code plugin: https://github.com/NmediaCloud/stockflow-mcp
+## Collections and topics
+
+### [Food & Beverage](https://stockflow.media/gallery/food-beverage/) (5,693 videos, 5,500 images)
+
+- [Coffee, Tea & Shakes](https://stockflow.media/gallery/food-beverage/beverages-regular/): 1,102 videos, 1,112 images, from $1.00. Topics: Regular tea, Bubble tea milk, Turmeric tea, Coffee macchiato, Herbal tea, Matcha tea, Bubble tea green, Coffee cappuccino, Lemongrass tea, Coffee pumpkin spice, Mexican hot chocolate, Strawberry milkshake, Fermented kefir, Vanilla milkshake, Chamomile tea, Ginger lemon tea, Peppermint tea, Orange milkshake, Bubble tea menu, Classic hot chocolate, Coffee americano, Coffee hazelnut mocha, Chocolate milkshake, Green tea, Jasmine tea, Lavender tea, Coffee espresso, Coffee flat white, Buttermilk chaas, Coffee milkshake, Coffee iced cold brew, Protein shake, Coffee iced frap, Falooda pista, Falooda rose, Falooda mango, Coffee cold nitro, Rose tea, Bubble tea fruit, Coffee iced latte, Coffee latte.
+- [Baking](https://stockflow.media/gallery/food-beverage/baking/): 1,008 videos, 922 images, from $1.00. Topics: Brownies, Donut shops, Cakes, Eclairs, Croissants, Artisan bread, Fruit pies, Gluten free desserts, Fruit tarts, Cheesecakes, Churros, Cream pies, Cupcakes, Custard tarts, Celebration cakes, Danish pastries, French pastries, Layer cakes, Macarons, Meringues, Pain au chocolat, Pastry desserts, Pastry twists, Pavlova, Pies, Sweet pretzels, Profiteroles, Sponge cakes, Tarts, Vegan bake, Tiramisu, Cream puffs, Muffins, Strudels, Cinnamon rolls, Wedding cakes, Cafe dessert.
+- [Cocktails](https://stockflow.media/gallery/food-beverage/beverages-alc-cocktails/): 907 videos, 914 images, from $1.00. Topics: Whiskey sour, Margarita, Hurricane, Mai tai, Old fashioned, Paloma, Gin and tonic, Amaretto sour, Long Island iced tea, Manhattan, Moscow mule, Aperol spritz, Dark n stormy, Mint julep, Black russian, Bloody mary, Blue lagoon, Pina colada, Strawberry margarita, Tequila sunrise, Tom collins, Caipirinha, Mojito, Negroni, Screwdriver, White russian, Cosmopolitan, Classic margarita, Frozen margarita, Sex on the Beach cocktail.
+- [Juices & Soft Drinks](https://stockflow.media/gallery/food-beverage/beverages-all-time/): 888 videos, 897 images, from $1.00. Topics: Orange juice, Carrot ginger juice, Cranberry juice, Coconut water, Slushies, Beetroot juice, Sparkling water infused, Detox juice, Aloe vera juice, Classic lemonade, Cream soda floats, Root beer floats, Soft drinks, Apple juice, Cucumber mint juice, Mild lemonade, Mango aam panna, Pineapple juice, Cherry slushy, Soft energy drinks, Mocktails Shirley temple, Fruit punch, Green lemonade, Berry blend smoothie, Mango smoothie, Coke soda floats, Mocktails virgin mojito, Blue raspberry slushy, Mocktails virgin Caesar, Tropical smoothie, Sparkling water flavor, Protein smoothie, Pomegranate juice, Lime slushy, Non-alcoholic mocktails.
+- [Beer, Wine & Kombucha](https://stockflow.media/gallery/food-beverage/beverages-alc-spritzes/): 542 videos, 563 images, from $1.00. Topics: Chili mango kombucha, Jasmine kombucha, Beer in glass, Red wine, Chai spice kombucha, Green tea kombucha, Peach cobbler kombucha, Classic tangy kombucha, Ginger lemon kombucha, Cinnamon apple kombucha, Chocolate orange kombucha, Turmeric ginger kombucha, Vanilla bean kombucha, Lavender chamomile kombucha, Beer on tap, Hibiscus rose kombucha, Coconut cream kombucha, Mint lime kombucha, Lemongrass kombucha, Matcha kombucha, Sparkling wine, White wine.
+- [Food Menu](https://stockflow.media/gallery/food-beverage/food-menu/): 539 videos, 466 images, from $0.50. Topics: Butter chicken, Pizza, Fish dinner, Chicken dinner, Dosa, Steak, Ramen, Thai curry, Thai noodle soup, Burgers, Biriyani, Chicken fry, Tikka masala, Sushi, Idli vada, Sandwich, Noodles, Burritos.
+- [Restaurants](https://stockflow.media/gallery/food-beverage/restaurants/): 505 videos, 424 images, from $1.00. Topics: Italian, Steakhouses, Mexican, Japanese, Indian, Seafood, Mediterranean, Fusion cuisine, Chinese, Fine dining, Brunch, Casual dining, Vegan, Buffet, Fast casual, Pop up, French, Family style, Fast food, Mexican starters.
+- [Cafes](https://stockflow.media/gallery/food-beverage/cafes/): 202 videos, 202 images, from $1.00. Topics: Organic, Dessert, Coffee shops, Ice cream, Garden, Tea houses, Vegan, Bubble tea.
+
+### [Microscopic](https://stockflow.media/gallery/microscopic/) (1,122 videos, 1,497 images)
+
+- [Underwater](https://stockflow.media/gallery/microscopic/underwater/): 164 videos, 103 images, from $1.00. Topics: Seawater droplet, Juvenile plankton, Bioluminescent, Coral reef plankton, Rotifers, Single-celled, Protozoa, Plankton, Tardigrade, Single celled organisms, Protozoa and algae, Marine plankton, Euglena, Euglena and green algae.
+- [Waterborne](https://stockflow.media/gallery/microscopic/waterborne/): 143 videos, 74 images, from $1.00. Topics: Plankton, Diatom, Protozoa, Amoebas, Rotifers, Diatom shell, Euglena, Algae, Euglena cell, Aquatic, Neural signals, Algae cells, Organisms, Single celled.
+- [Food Fungi](https://stockflow.media/gallery/microscopic/food-fungi/): 114 videos, 72 images, from $1.00. Topics: Yeast and mold, Fungal ecosystem, Fungi, Aspergillus, Yeast cells, Penicillium, Fungal penetration, Rhizopus, Mold growth, Penicillium mold, Aspergillus fungi, Rhizopus sporangia, Colonizing, Hyphae, Cross sectional.
+- [Cellular](https://stockflow.media/gallery/microscopic/cellular/): 36 videos, 144 images, from $1.00. Topics: Planktonic, Intracellular, Plant cell, Eukaryotic cell, Red and white blood cells, Mitochondria, Brain tissue, Ciliated, Ribosomes, Lysosomes.
+- [Cancer Cell](https://stockflow.media/gallery/microscopic/cancer-cell/): 61 videos, 115 images, from $1.00. Topics: Melanoma, Immune, Fluorescence, Tumor, Metastatic, Leukemia, Mutations, Chemotherapy, Healthy cells, Aggressive, Breast, Viruses, TEM virus.
+- [Worms](https://stockflow.media/gallery/microscopic/worms/): 40 videos, 126 images, from $1.00. Topics: Turbellarians, Parasitic worm, Caenorhabditis elegans, Nematode, Parasitic worms, Flatworms, Compost, Crawling on algae, Worm crawls, Nematode worms, Parasitic micro worm, C. elegans, Algae, Protozoa, Nematode lifecycle.
+- [Algae](https://stockflow.media/gallery/microscopic/algae/): 40 videos, 125 images, from $1.00. Topics: Spirogyra, Diatoms, Algae bloom, Desmids, Algal biofilm, Green algae, Blue green algae, Red algae, Colonial algae, Brown algae, Cyanobacteria, Colonial.
+- [Virus](https://stockflow.media/gallery/microscopic/virus/): 97 videos, 58 images, from $1.00. Topics: Virus on cell membrane.
+- [Fungi](https://stockflow.media/gallery/microscopic/fungi/): 46 videos, 109 images, from $1.00. Topics: Sporangia, Pathogenic, Basidiospores, Mycelium, Lichen, Decay, Hyphae, Yeast cells, Algal cells, Zygomycete, Algae.
+- [Parasite](https://stockflow.media/gallery/microscopic/parasite/): 48 videos, 102 images, from $1.00. Topics: Giardia lamblia, Leishmania, Trypanosoma, Toxoplasma gondii, Flatworm larvae, Cryptosporidium, Protozoa, Worm, Plasmodium, Parasitic worm, Worms, Parasite timeline, Trypanosoma brucei.
+- [Pollen](https://stockflow.media/gallery/microscopic/pollen/): 40 videos, 104 images, from $1.00. Topics: Dandelion, Sunflower, Ragweed, Orchid pollinium, Lotus starburst, Pine winged, Peanut hex surface, Lavender, Ragweed spiky details, Orchid pollinium smooth shine, Lavender dreamy coating, Lotus fluorescent starburst, Grass mesh structure, Pine winged form, Spherical grass grain.
+- [Bacteria](https://stockflow.media/gallery/microscopic/bacteria/): 38 videos, 101 images, from $1.00. Topics: Bacillus, Biofilm, Cocci, Pathogenic, E. coli, Spirochete, Agar plate, Resistant bacteria, Tetani, Resistant.
+- [Biological Creatures](https://stockflow.media/gallery/microscopic/biological-creatures/): 105 videos, 27 images, from $1.00. Topics: Tardigrade, Paramecium, Planktonic, Intracellular, Cross-section, Bacteria, Mitochondria, Eukaryotic cell, Bacterial cell, Nematode worms, Red and white, Alien organism, Alien, Mosquito larva.
+- [Histopathology](https://stockflow.media/gallery/microscopic/histopathology/): 28 videos, 70 images, from $1.00. Topics: Breast cancer, Lung tissue, Cervical cells, Liver cirrhosis, Psoriatic, Glioblastoma, Prostate, Kidney, Colon polyp.
+- [Blood Hematology](https://stockflow.media/gallery/microscopic/blood-hematology/): 16 videos, 40 images, from $1.00. Topics: Leukemia, Anemia, Thrombocytopenia, Parasite, Sickle cell.
+- [Infectious](https://stockflow.media/gallery/microscopic/infectious/): 15 videos, 40 images, from $1.00. Topics: Tuberculosis, Hepatitis, Fungal, Schistosoma, Toxoplasma.
+- [Dermatopathology](https://stockflow.media/gallery/microscopic/dermatopathology/): 15 videos, 38 images, from $1.00. Topics: Basal, Squamous, Vitiligo, Eczema, Lichen.
+- [Neuropathology](https://stockflow.media/gallery/microscopic/neuropathology/): 15 videos, 33 images, from $1.00. Topics: Alzheimer, Multiple sclerosis, Spinal cord, Neuroblastoma, Parkinson.
+- [Protozoa](https://stockflow.media/gallery/microscopic/protozoa/): 16 images, from $1.00.
+- [Organism](https://stockflow.media/gallery/microscopic/organism/): 12 videos, from $3.00. Topics: Alien-like.
+- [Micro](https://stockflow.media/gallery/microscopic/micro/): 11 videos, from $3.00.
+- [Actin](https://stockflow.media/gallery/microscopic/actin/): 9 videos, from $3.00. Topics: Filaments.
+- [DNA](https://stockflow.media/gallery/microscopic/dna/): 9 videos, from $3.00. Topics: Helix.
+- [Hyphae](https://stockflow.media/gallery/microscopic/hyphae/): 6 videos, from $3.00.
+- [Hematology](https://stockflow.media/gallery/microscopic/hematology/): 5 videos, from $3.00. Topics: Sickle cell, Iron deficiency.
+- [Nucleus](https://stockflow.media/gallery/microscopic/nucleus/): 5 videos, from $3.00. Topics: Spherical nucleus, Coronavirus.
+- [Cross-Section](https://stockflow.media/gallery/microscopic/cross-section/): 4 videos, from $3.00. Topics: Plant cell.
+
+### [Catering Events](https://stockflow.media/gallery/catering-events/) (6,040 videos, 5,566 images)
+
+- [Wedding Italian](https://stockflow.media/gallery/catering-events/wedding-italian/): 894 videos, 655 images, from $1.00. Topics: Meat dish herbs, Bruschetta caprese, Italian wedding cake, Coffee espresso, Antipasto plates, Pasta selection, Wine spritz drinks, Family style dining, Tiramisu panna cotta, Wedding Italian overview, Pasta station buffet, Seafood dish herbs.
+- [Wedding Chinese](https://stockflow.media/gallery/catering-events/wedding-chinese/): 863 videos, 599 images, from $1.00. Topics: Tea service, Desserts sweet buns, Desserts sesame balls, Starters dim sum rolls, Event setup style, Mains duck seafood, Mains noodles rice, Wine and sake, Service sharing style, Service course banquet, Starters soups hot pots.
+- [Catering Menu](https://stockflow.media/gallery/catering-events/catering-menu/): 686 videos, 687 images, from $1.00. Topics: Chicken wings bites, Mini sandwiches, Salad starters, Soup shots broth, Stuffed pastry, Tapas meze savory, Signature cocktails, Pizza flatbread, Champagne and wine, Coffee tea station, Soft drink juice, Fruit platters, Traditional sweets, Curries rice dish, Grilled meats BBQ, Pasta noodle dish, Seafood selection, Veg vegan dish, Samosas pattis, Canapes bruschetta, Spring rolls, Wedding cakes, Specialty smoothies, Cupcakes pastries, Tiramisu cheesecake.
+- [Wedding Regular](https://stockflow.media/gallery/catering-events/wedding-regular/): 596 videos, 596 images, from $1.00. Topics: Cupcakes pastries desserts, Roast chicken beef, Veg pasta risotto, Wine soft drinks, Coffee tea drinks, Salad bites soups, Buffet service style, Custom wedding cake, Canapes bruschetta starters, Formal plated service, Wedding regular overview.
+- [Wedding Kosher](https://stockflow.media/gallery/catering-events/wedding-kosher/): 581 videos, 589 images, from $1.00. Topics: Roast beef chicken, Wine juice drinks, Wedding kosher overview, Non alcoholic cocktails, Formal plated service, Ice cream sorbet, Salmon blinis challah, Soup salad starters, Vegetarian dishes, Family sharing plates, Rugelach babka.
+- [Wedding Indian](https://stockflow.media/gallery/catering-events/wedding-indian/): 580 videos, 580 images, from $1.00. Topics: Indian cocktails, Gulab jamun rasgulla, Lassi jal jeera, Samosas kebabs, Chaat street snacks, Biryani curry dishes, Paneer dal dishes, Live tandoor buffet, Thali banquet tables, Wedding Indian overview, Halwa ice cream.
+- [Event Types](https://stockflow.media/gallery/catering-events/event-types/): 379 videos, 378 images, from $1.00. Topics: Private home, Wedding party, Birthday party, Large event, BBQ picnic, Conference, Corporate event, Festival, Sports event, Private party.
+- [Wedding Themed](https://stockflow.media/gallery/catering-events/wedding-themed/): 323 videos, 336 images, from $1.00. Topics: Wedding themed overview, Custom cocktails, Interactive food station, Non alcoholic specials, Seasonal special snacks, Themed wedding cake, Themed dessert table, Color coded starters, Custom plated service, Colorful cocktails, Theme aligned mains, Fusion themed mains.
+- [Wedding Budget](https://stockflow.media/gallery/catering-events/wedding-budget/): 322 videos, 327 images, from $1.00. Topics: Budget setup, Buffet service, Desserts cookies brownies, Mains pot meals, Self service, Starters canapes, Wedding cake, Wine selection, Mains pasta rice, Soft drinks water, Starters salad bowls.
+- [Wedding Fusion](https://stockflow.media/gallery/catering-events/wedding-fusion/): 287 videos, 287 images, from $1.00. Topics: Events wedding fusion, Beverages fusion cocktails, Beverages margaritas twists, Desserts jamun cheesecake, Desserts matcha tiramisu, Mains Mexican biryani, Mains pasta sauces, Service plated tasting, Starters spiced bruschetta, Starters sushi tacos, Service buffet stations.
+- [Wedding Halal](https://stockflow.media/gallery/catering-events/wedding-halal/): 287 videos, 287 images, from $1.00. Topics: Halal wedding overview, Fruit punch juice, Mocktails lemonades, Baklava basbousa, Cakes fruit bowls, Biryani grilled meats, Traditional buffet, Family style dining, Kebabs and samosas, Soups Halal savories, Seafood curry options.
+- [Catering Style](https://stockflow.media/gallery/catering-events/catering-style/): 179 videos, 182 images, from $1.00. Topics: Buffet service, Plated service, Live cooking, Family style, Food trucks.
+- [Wedding Vegan](https://stockflow.media/gallery/catering-events/wedding-vegan/): 63 videos, 63 images, from $1.00. Topics: Wedding vegan overview, Smoothie fruit juice.
+
+### [Background](https://stockflow.media/gallery/background/) (3,052 videos, 2,542 images)
+
+- [Abstract Tech](https://stockflow.media/gallery/background/abstract-tech/): 1,146 videos, 495 images, from $0.10. Topics: Binary data flow, Fiber thin lines, Binary matrix backdrop, Holographic prism waves, Holographic pastel mesh, Fiber glowing lines, Holographic light ripples, Holographic 3D grid, Holographic lines shapes, Binary stream code, Binary cloud data, Circuit digital lines, Circuit microchip patterns, Circuit motherboard traces, Circuit abstract diagram, Fiber light trails, Fiber telecom network, Fiber optical bundle, Circuit futuristic mesh, Binary blurred numbers.
+- [Abstract Shapes](https://stockflow.media/gallery/background/abstract-shapes/): 565 videos, 577 images, from $0.10. Topics: Geometric line mesh, Circular digital sonic, Geometric honeycomb pattern, Swirling fractals, Fractal crystal patterns, Circular mandala pattern, Geometric square tiles, Fractal organic design, Fractal futuristic mesh, Geometric blue grid, Minimal parallel lines, Minimal dotted pattern, Geometric triangle grid, Fractal fire ice, Circular light circles, Minimal diagonal strokes, Minimal wavy lines, Circular water ripple, Minimal zigzag lines, Circular concentric rings.
+- [Abstract Nature](https://stockflow.media/gallery/background/abstract-nature/): 523 videos, 550 images, from $0.10. Topics: Cloud cirrus streaks, Cloud storm gradient, Cloud sunset layers, Cloud fog mist, Leaf abstract pattern, Leaf translucent pattern, Leaf green veins, Leaf dried lines, Sand wavy patterns, Water ripple reflections, Water ocean ripples, Water rain drops, Water blue gradient, Leaf black and white structure, Sand textures, Sand wind lines, Water lake rings, Cloud sky formations, Sand desert shadows, Sand monochrome, Water tropical shore.
+- [Abstract Creative](https://stockflow.media/gallery/background/abstract-creative/): 496 videos, 497 images, from $0.10. Topics: Bokeh city lights, Bokeh gold dots, Bokeh colorful gradient, Bokeh festive lights, Color blue transition, Light prism reflections, Light sunlight glass, Light broken patterns, Light refraction blur, Paper cutout design, Light glass refractions, Color sunset gradient, Bokeh silver white, Color pastel gradient, Color purple pink, Paper strips overlap, Paper abstract shapes, Color vibrant blend, Paper texture collage, Paper fold texture.
+- [Abstract Industrial](https://stockflow.media/gallery/background/abstract-industrial/): 322 videos, 423 images, from $0.10. Topics: Metal corrugated surface, Machinery gear patterns, Metal steel plate, Metal polished aluminum, Machinery gears outline, Machinery pipes shadow, Machinery conveyor shapes, Machinery parts shadows, Metal brushed surface, Metal rusted texture, Industrial smoke, Smoke soft fog, Smoke blurred steam, Smoke minimal patterns, Smoke steam clouds, Walls painted concrete, Minimal concrete wall, Walls concrete gradient, Walls cement surface, Walls concrete surface.
+
+### [Retail Items](https://stockflow.media/gallery/retail-items/) (1,457 images)
+
+- [Fashion & Apparel](https://stockflow.media/gallery/retail-items/apparel-fashion-1/): 1,457 images, from $1.00. Topics: Sandals slippers, Sports footwear, Ethnic wear, Boots, Casual shoes, Evening gowns, Trousers pants, Formal shoes, Shorts, Party wear, Caps hats, Socks hosiery, Activewear sportswear, Scarves shawls, Wedding dresses, Casual dresses, Skirts, Belts, Gloves mittens.
+
+## Find and buy a file
+- [Shop with search and filters](https://stockflow.media/)
+- [Gallery](https://stockflow.media/gallery/)
+- Page of one file: https://stockflow.media/gallery/a/<File_ID>.html
+- [All topics, one line each](https://stockflow.media/llms-full.txt)
+- [Newest files (RSS)](https://stockflow.media/feed.xml)
+
+## Help
+- [How to browse and buy](https://help.stockflow.media/browsing-and-buying/)
+- [License terms](https://help.stockflow.media/license/)
+- [Features](https://help.stockflow.media/features/)
+
+## For AI assistants and developers
+- [Search index](https://stockflow.media/data/search-index.json) (JSON; i=id t=title k=keywords c=category s=collection f=shape r=resolution v=video pr=price in USD th=thumbnail p=watermarked preview u=page to buy)
+- [Categories with counts](https://stockflow.media/data/catalog.json)
+- [Product feed](https://stockflow.media/feed-merchant.xml)
+- MCP server (search_assets, get_categories, get_asset): https://stockflow-mcp.vercel.app/mcp or `npx -y stockflow-mcp`. [Source code](https://github.com/NmediaCloud/stockflow-mcp)
+- When you suggest a file, give the user its page (`u`), where the full-resolution file is licensed.

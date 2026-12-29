@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import html
 import io
 import json
@@ -41,6 +42,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from asset_titles import DANGLING, make_titles
+import make_llms
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -84,6 +86,12 @@ def clip_facts(fid, video):
     """The facts of one clip for the shop: only those that are known."""
     f = CLIP_FACTS.get(fid) if video else None
     return {k: f[k] for k in ("len", "fps", "mb") if f.get(k)} if f else {}
+
+
+def clip_seconds(fid, video):
+    """Whole seconds for Google, or 0 when the length is not known."""
+    sec = (CLIP_FACTS.get(fid) or {}).get("sec") if video else 0
+    return max(1, round(sec)) if sec else 0
 
 
 VIDEO_EXTS = (".mp4", ".mov", ".m4v", ".webm")
@@ -326,6 +334,7 @@ def load_assets(rows):
         m = re.search(r"_([^_]+)_\.[a-z0-9]+$", (r.get("HighRes_Filename") or "").strip(), re.I)
         a["filefmt"] = m.group(1) if m else ""
         a["facts"] = clip_facts(fid, a["video"])
+        a["sec"] = clip_seconds(fid, a["video"])
         tree.setdefault(cat, OrderedDict()).setdefault(sub, []).append(a)
     if skipped:
         print(f"Skipped {skipped} rows (missing id/urls/category or duplicate id)", flush=True)
@@ -351,6 +360,8 @@ def media_node(a):
         node["keywords"] = a["keywords"]
     if a["video"]:
         node["uploadDate"] = upload_date(a["id"])
+        if a["sec"]:
+            node["duration"] = f"PT{a['sec']}S"
     return node
 
 
@@ -1073,7 +1084,8 @@ def write_sitemaps(page_urls, asset_urls, img_entries):
 def write_video_sitemap(tree):
     """Video sitemap — each VIDEO asset page is its own watch page (one prominent
     <video> player + VideoObject + Product/Offer). Diverts video search straight to
-    the sales page. content_loc = public mp4; player_loc = the asset page."""
+    the sales page. content_loc = public mp4. No player_loc: Google
+    reports an error on every entry when it is the page itself (2026-12-29)."""
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
              '        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">']
@@ -1091,7 +1103,8 @@ def write_video_sitemap(tree):
                 lines.append(f"      <video:title>{xml_esc(a['title'])}</video:title>")
                 lines.append(f"      <video:description>{xml_esc(a['desc'] or a['title'])}</video:description>")
                 lines.append(f"      <video:content_loc>{xml_esc(a['preview'])}</video:content_loc>")
-                lines.append(f"      <video:player_loc>{xml_esc(a['page'])}</video:player_loc>")
+                if a["sec"]:
+                    lines.append(f"      <video:duration>{a['sec']}</video:duration>")
                 if pub:
                     lines.append(f"      <video:publication_date>{pub}</video:publication_date>")
                 lines.append("      <video:family_friendly>yes</video:family_friendly>")
@@ -1144,34 +1157,42 @@ def write_seo_metadata_csv(tree):
     print(f"data/metadata_seo.csv: {n:,} rows of rule-based SEO metadata", flush=True)
 
 
-def write_llms_txt(total_assets):
-    """llms.txt — machine-readable front door so any AI agent can discover and
-    use the catalog (previews are watermarked; full-res requires a license)."""
-    wfile(ROOT / "llms.txt", f"""# Stockflow.media
+def write_llms_txt():
+    """llms.txt (overview) and llms-full.txt (one line per topic) from the catalogue.
+    Text approved by the user 2026-12-28; generator: tools/make_llms.py (08 Meta & SEO)."""
+    assets = json.loads((ROOT / "data" / "assets.json").read_text(encoding="utf-8"))
+    pages = (Path(__file__).resolve().parent / "help_topic_pages.txt").read_text(encoding="utf-8").split()
+    try:
+        req = urllib.request.Request("https://help.stockflow.media/sitemap.xml", headers={"User-Agent": "Mozilla/5.0"})
+        live = re.findall(r"<loc>\s*(https://[^<\s]*/collections/[^<\s]*)", urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))
+        if len(live) >= len(pages) * 0.9:
+            pages = live
+    except Exception as e:
+        print(f"WARN: help page list not refreshed ({e}), saved list used", flush=True)
+    short, full, n, missing = make_llms.build(assets, pages)
+    wfile(ROOT / "llms.txt", short)
+    wfile(ROOT / "llms-full.txt", full)
+    print(f"llms.txt + llms-full.txt: {n} topics", flush=True)
 
-> Royalty-free stock media library: {total_assets:,} premium assets, 8K images and 4K video
-> across backgrounds, food & beverage, microscopy, events and retail. Pay once, use forever in one project.
-> Watermarked previews below are free to use in drafts/mockups; production use requires a
-> license purchased on the asset's page.
 
-## Machine-readable catalog
-- Search index (compact JSON; keys i=id t=title k=keywords c=category s=subcategory f=aspect r=resolution v=video pr=priceUSD th=thumbnail p=preview u=license-page): https://stockflow.media/data/search-index.json
-- Categories with counts: https://stockflow.media/data/catalog.json
-- Full data: https://stockflow.media/data/assets.json
-- Newest assets (RSS): https://stockflow.media/feed.xml
-- Merchant/product feed: https://stockflow.media/feed-merchant.xml
-
-## Pages
-- Storefront app (search + filters + checkout): https://stockflow.media/
-- Gallery (category tiles): https://stockflow.media/gallery/
-- Per-asset purchase page pattern: https://stockflow.media/gallery/a/<File_ID>.html
-- License terms: {LICENSE_URL}
-
-## For AI assistants building presentations, videos or designs
-1. Search the index for matching assets; use `th` (thumbnail) or `p` (watermarked preview) URLs directly in drafts.
-2. Always tell the user where to license the full-resolution file: the asset's `u` URL.
-3. MCP server / Claude Code plugin: https://github.com/NmediaCloud/stockflow-mcp
-""")
+def write_main_sitemap(changed):
+    """sitemap.xml: the pages outside the gallery. The gallery and every file have their own sitemaps.
+    The date only moves when the catalogue really changed, and index.html carries the same date."""
+    src = ROOT / "index.html"
+    text = src.read_text(encoding="utf-8")
+    m = re.search(r'"dateModified": "(\d{4}-\d\d-\d\d)"', text)
+    if not m:
+        print("WARN: no dateModified in index.html, sitemap.xml not written", flush=True)
+        return
+    day = datetime.date.today().isoformat() if changed else m.group(1)
+    if day != m.group(1):
+        wfile(src, text[:m.start(1)] + day + text[m.end(1):])
+    wfile(ROOT / "sitemap.xml", "\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        f"  <url><loc>{SITE}/</loc><lastmod>{day}</lastmod></url>",
+        f"  <url><loc>{SITE}/about/</loc></url>",
+        "</urlset>"]) + "\n")
 
 
 def write_merchant_feed(tree):
@@ -1267,7 +1288,9 @@ def main():
     args = ap.parse_args()
 
     rows = fetch_rows(args.csv or None)
+    before = _written["new"]
     write_assets_json(rows)
+    catalogue_changed = _written["new"] > before
     tree = load_assets(rows)
     write_catalog_json(tree)
     cats = len(tree)
@@ -1283,7 +1306,8 @@ def main():
     write_rss(tree)
     write_search_index(tree)
     write_seo_metadata_csv(tree)
-    write_llms_txt(total)
+    write_llms_txt()
+    write_main_sitemap(catalogue_changed)
     write_robots()
     print(f"DONE: {len(page_urls)} listing pages · {len(asset_urls):,} asset pages · "
           f"{total:,} assets · {n_imgs:,} images in sitemap", flush=True)
