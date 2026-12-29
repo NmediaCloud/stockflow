@@ -633,7 +633,6 @@ async function loadVideosFromSheet() {
                 format: (row[9] || '16:9').toString().trim(),
                 resolution: (row[10] || '').toString().trim(),
                 tags: (row[11] || '').toString().trim(),
-                highResUrl: (row[13] || '').toString().trim(),
                 featured: hasFeaturedColumn ? (row[14] === 'TRUE' || row[14] === 'true' || row[14] === true) : false,
                 fileFormat: technicalExtension,
                 assetFormat: (row[20] || '').toString().trim()

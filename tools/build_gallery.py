@@ -944,7 +944,6 @@ def write_assets_json(rows):
             "format": (r.get("Format") or "16:9").strip(),
             "resolution": (r.get("Resolution") or "").strip(),
             "tags": _deemdash((r.get("Tags") or "").strip()),
-            "highResUrl": (r.get("HighRes_DriveURL") or "").strip(),
             "featured": (r.get("Featured") or "").strip().lower() in ("true", "1"),
             "fileFormat": m.group(1) if m else "",
             "assetFormat": (r.get("Assets Format") or "").strip(),
