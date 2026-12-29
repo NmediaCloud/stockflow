@@ -35,9 +35,9 @@
             if (r.ok) document.body.insertAdjacentHTML('beforeend', await r.text());
             await loadScript('/js/config.js');
             await loadScript('/js/modals.js?v=13');
-            await loadScript('/js/wallet.js?v=16');
+            await loadScript('/js/wallet.js?v=17');
             watchSignIn();
-            await loadScript('/js/auth.js?v=3', true);   // Firebase, restores session + wallet chips in the nav
+            await loadScript('/js/auth.js?v=4', true);   // Firebase, restores session + wallet chips in the nav
 
             // topup buttons (the SPA builds these with an inline script we strip out)
             const CFG = (typeof CONFIG !== 'undefined') ? CONFIG : window.CONFIG;

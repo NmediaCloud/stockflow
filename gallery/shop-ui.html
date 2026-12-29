@@ -64,10 +64,10 @@
           Sign in with Google
         </button>
         <p style="text-align:center;color:#999;margin:10px 0;">or</p>
-        <input type="email" id="authEmail" placeholder="your@email.com"
+        <input type="email" id="authEmail" aria-label="Email" placeholder="your@email.com"
           style="width:100%;padding:12px;border:2px solid #F97316;
           border-radius:8px;font-size:16px;margin-bottom:10px;box-sizing:border-box;"/>
-        <input type="password" id="authPassword" placeholder="Password"
+        <input type="password" id="authPassword" aria-label="Password" placeholder="Password"
           style="width:100%;padding:12px;border:2px solid #F97316;
           border-radius:8px;font-size:16px;margin-bottom:15px;box-sizing:border-box;"/>
         <button onclick="signInWithEmail(
@@ -107,7 +107,7 @@
     </div>
 
     <!-- DOWNLOAD MODAL -->
-    <div id="downloadModal" class="modal">
+    <div id="downloadModal" class="modal" style="z-index:11010 !important;">
         <div class="modal-content" style="text-align:center;">
             <span class="close-modal" onclick="closeDownloadModal()">&times;</span>
             <!-- Success mark. Was the U+2714 emoji, which Windows renders
@@ -124,7 +124,7 @@
                           stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
-            <h2>Purchase Successful!</h2>
+            <h2 id="downloadModalTitle">Purchase Successful!</h2>
             <p id="downloadVideoTitle" style="color:#666;margin-bottom:20px;"></p>
             <a id="downloadLink" href="#" target="_blank"
                 style="display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#F97316;color:white;padding:15px 40px;text-decoration:none;border-radius:8px;font-weight:bold;margin:20px 0; transition: background 0.2s;">
@@ -133,7 +133,8 @@
                 </svg>
                 Download High-Res File
             </a>
-            <p style="font-size:14px;color:#999;">A download link has also been sent to your email.</p>
+            <p style="font-size:14px;color:#666;margin-bottom:10px;">Large files: Google may say it can't scan the file for viruses. Click <strong>Download anyway</strong> to continue.</p>
+            <p style="font-size:14px;color:#666;">You can also download it any time from My Purchases.</p>
         </div>
     </div>
 
