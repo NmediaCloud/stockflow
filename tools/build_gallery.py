@@ -54,7 +54,7 @@ SITE = "https://stockflow.media"
 SHEET_CSV_URL = ("https://docs.google.com/spreadsheets/d/"
                  "12eyXAI9-hT0TFSx2HhVDUWHXo4X9QVT-vSPmGQBx6c8/export?format=csv&gid=65282458")
 LICENSE_URL = "https://help.stockflow.media/license/"
-COPYRIGHT = "© NMedia Services & Stockflow.media. All rights reserved."
+COPYRIGHT = "© Nmediaservices & Stockflow.media. All rights reserved."
 CREDIT = "Stockflow.media"
 PER_PAGE = 200          # assets per subcategory page (keeps HTML + JSON-LD lean)
 RELATED_N = 8           # related assets shown on each asset page
@@ -140,6 +140,20 @@ def _pub(url: str) -> str:
 def upload_date(file_id: str) -> str:
     m = re.match(r"(\d{4})(\d{2})(\d{2})", file_id or "")
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else "2026-01-01"
+
+
+def lowest_price(items):
+    """The lowest price among these files, written $0.10, $0.50, $1, $3."""
+    low = min(float(re.sub(r"[^0-9.]", "", a["price"]) or 1) for a in items)
+    return f"${low:.0f}" if low == int(low) else f"${low:.2f}"
+
+
+def short_desc(name, items, page=1):
+    """Description for a gallery page without its own text (wording approved 2026-12-29)."""
+    kinds = [k for k, has in (("videos", any(a["video"] for a in items)),
+                              ("images", any(not a["video"] for a in items))) if has]
+    return (f"{name}{f', page {page}' if page > 1 else ''}: {len(items):,} royalty-free {' and '.join(kinds)}. "
+            f"From {lowest_price(items)} per file. No subscription.")
 
 
 def price_fmt(p: str) -> str:
@@ -796,8 +810,7 @@ def build(tree):
                     else f'Browse {len(cat_assets):,} royalty-free {esc(cat)} assets across '
                          f'{len(subs)} collections. Pay once, use forever in one project. Instant download at Stockflow.media.')
         cat_desc = (cat_entry["meta"] if cat_entry and cat_entry.get("meta")
-                    else f"{len(cat_assets):,} premium {cat} stock images and videos in up to 8K. "
-                         f"{len(subs)} collections, royalty-free, instant download from $1.")
+                    else short_desc(cat, cat_assets))
         cat_disc = (f'<p style="margin:-4px 0 18px;font-size:13px;opacity:.8">{esc(MICROSCOPIC_DISCLAIMER)}</p>'
                     if cat == "Microscopic" and MICROSCOPIC_DISCLAIMER else "")
         body = (f"<h1>{esc(cat)}, Stock Images &amp; Footage</h1>"
@@ -855,8 +868,7 @@ def build(tree):
                                 else f'{len(items):,} royalty-free {esc(shown(sub))} {what} (up to 8K). '
                                      f'Open any preview for details, or hit License to buy it instantly.')
                     sub_desc = (sub_entry["meta"] if sub_entry and sub_entry.get("meta")
-                                else f"{len(items):,} {shown(sub)} stock {'assets' if not view else view} in the {cat} category. Up to 8K resolution, "
-                                     f"royalty-free license, instant download from $1.")
+                                else short_desc(shown(sub), items, p))
                     sub_disc = (f'<p style="margin:-4px 0 18px;font-size:13px;opacity:.8">{esc(MICROSCOPIC_DISCLAIMER)}</p>'
                                 if cat == "Microscopic" and MICROSCOPIC_DISCLAIMER else "")
                     body = (f"<h1>{heading}{suffix}</h1>"
@@ -913,8 +925,8 @@ def build(tree):
     first_cover = next(iter(first_cover.values()))[0]["thumb"]
     pg = page_shell(
         title=f"Stock Gallery, {total_assets:,} Royalty-Free 8K Images & 4K Videos | Stockflow.media",
-        desc=f"Browse {total_assets:,} premium stock images and footage by category. Royalty-free, "
-             "up to 8K, instant download from $1 at Stockflow.media.",
+        desc=f"Browse {total_assets:,} royalty-free stock videos and images by collection: food, weddings, science, "
+             f"backgrounds and fashion. From {lowest_price([a for s in tree.values() for x in s.values() for a in x])}, no subscription.",
         canonical=f"{SITE}/gallery/",
         og_image=first_cover,
         breadcrumb=[home_crumb, gal_crumb], body=body, depth=1)
