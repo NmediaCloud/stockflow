@@ -32,6 +32,57 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
+let _authReady = false;
+let _lastVerifySendAt = 0;
+const _authWaiters = [];
+function _markAuthReady() {
+  if (_authReady) return;
+  _authReady = true;
+  while (_authWaiters.length) _authWaiters.shift()();
+}
+function _waitForAuth(maxMs = 10000) {
+  if (_authReady || auth.currentUser) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; clearTimeout(t); resolve(); } };
+    const t = setTimeout(finish, maxMs);
+    _authWaiters.push(finish);
+  });
+}
+window.getShopToken = async function (forceRefresh = false) {
+  await _waitForAuth(10000);
+  if (!auth.currentUser) return null;
+  return auth.currentUser.getIdToken(!!forceRefresh);
+};
+window.sendVerificationAgain = async function () {
+  await _waitForAuth(10000);
+  if (!auth.currentUser) { showNotification('Please sign in first.', 'error'); return false; }
+  const now = Date.now();
+  if (now - _lastVerifySendAt < 60000) {
+    showNotification('Please wait a minute before sending again.', 'info');
+    return false;
+  }
+  await sendEmailVerification(auth.currentUser);
+  _lastVerifySendAt = now;
+  showNotification('Verification email sent. Please check your inbox.', 'success');
+  return true;
+};
+window.reloadShopAccount = async function () {
+  await _waitForAuth(10000);
+  if (!auth.currentUser) return false;
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  const verified = !!auth.currentUser.emailVerified;
+  if (verified) {
+    const email = auth.currentUser.email;
+    try { localStorage.removeItem('sf_unverified_' + email); } catch (e) {}
+    try { await grantWelcomeBonusAfterVerification(email, getDeviceFingerprint()); } catch (e) {}
+  }
+  if (typeof window.loadUserData === 'function') await window.loadUserData(auth.currentUser.email);
+  if (typeof window.updateWalletDisplay === 'function') window.updateWalletDisplay();
+  return verified;
+};
+
 // ============================================
 // DEVICE FINGERPRINT (Anti-abuse)
 // ============================================
@@ -186,21 +237,11 @@ window.signInWithEmail = async function(email, password) {
 window.logout = async function() {
   try {
     await signOut(auth);
-    
-    if (window.currentUser) {
-      window.currentUser.email = null;
-      window.currentUser.wallet = 0;
-      window.currentUser.isLoggedIn = false;
-      window.currentUser.purchases = [];
-   }
-    window.updateWalletDisplay();
+    if (typeof window.clearShopAccount === 'function') window.clearShopAccount();
     showNotification('Logged out successfully');
-     // ⭐ RELOAD PAGE after short delay (so notification shows)
     setTimeout(() => {
       window.location.reload();
-    }, 800); // 800ms = 0.8 seconds
-    
-    
+    }, 800);
   } catch (error) {
     console.error('Logout error:', error);
     showNotification('Logout failed', 'error');
@@ -212,57 +253,37 @@ window.logout = async function() {
 // ============================================
 async function createUserInBackend(email, name, giveWelcomeBonus, emailVerified, deviceId) {
   try {
-    const url = CONFIG.API_URL + 
-      '?action=createUser' +
-      '&email=' + encodeURIComponent(email) +
-      '&name=' + encodeURIComponent(name) +
-      '&welcomeBonus=' + giveWelcomeBonus +
-      '&emailVerified=' + emailVerified +
-      '&deviceId=' + encodeURIComponent(deviceId);
-    
-    const response = await fetch(url);
-    const result = await response.json();
-    
+    const result = await window.shopCall('createUser', {
+      name: name || '',
+      welcomeBonus: !!giveWelcomeBonus,
+      deviceId: deviceId || ''
+    });
     if (result.success && result.isNewUser) {
-      console.log('✅ New user created in backend');
-      
-      if (result.welcomeBonus) {
-        if (window.currentUser) {
-          window.currentUser.wallet = 5;
-        }
+      if (result.welcomeBonus && window.currentUser) {
+        window.currentUser.wallet = result.wallet || 5;
         window.updateWalletDisplay();
       }
     }
-    
     return result;
-    
   } catch (error) {
     console.error('Backend error:', error);
     return { success: false, error: error.message };
   }
 }
 
-// ============================================
-// GRANT BONUS AFTER EMAIL VERIFICATION
-// ============================================
 async function grantWelcomeBonusAfterVerification(email, deviceId) {
   try {
-    const url = CONFIG.API_URL + 
-      '?action=grantWelcomeBonus' +
-      '&email=' + encodeURIComponent(email) +
-      '&deviceId=' + encodeURIComponent(deviceId);
-    
-    const response = await fetch(url);
-    const result = await response.json();
-    
+    const result = await window.shopCall('grantWelcomeBonus', {
+      deviceId: deviceId || ''
+    });
     if (result.success && window.currentUser) {
       window.currentUser.wallet = result.wallet;
       window.updateWalletDisplay();
     }
-    
     return result;
   } catch (error) {
     console.error('Bonus grant error:', error);
+    return { success: false, error: error.message };
   }
 }
 
@@ -270,6 +291,7 @@ async function grantWelcomeBonusAfterVerification(email, deviceId) {
 // AUTH STATE LISTENER
 // ============================================
 onAuthStateChanged(auth, async (user) => {
+  _markAuthReady();
   if (user) {
     console.log('🔐 User authenticated:', user.email);
     
@@ -282,10 +304,11 @@ onAuthStateChanged(auth, async (user) => {
         console.log('✅ Email verified! Granting bonus...');
         
         const deviceId = getDeviceFingerprint();
-        await grantWelcomeBonusAfterVerification(user.email, deviceId);
+        const bonus = await grantWelcomeBonusAfterVerification(user.email, deviceId);
+        await window.loadUserData(user.email);
         
         localStorage.removeItem('sf_unverified_' + user.email);
-        showNotification('🎉 Email verified! $5 added to your wallet!', 'success');
+        showNotification(bonus && bonus.bonusGranted ? '🎉 Email verified! $5 added to your wallet!' : 'Email verified!', 'success');
       }
     } else if (user.email) {
       // Mark as unverified
@@ -302,17 +325,14 @@ onAuthStateChanged(auth, async (user) => {
       await window.loadUserData(user.email);
     }
     window.updateWalletDisplay();
+    if (window._openPurchasesAfterSignIn && typeof window.showPurchaseHistory === 'function') {
+      window._openPurchasesAfterSignIn = false;
+      window.showPurchaseHistory();
+    }
 
   } else {
     console.log('🔓 User signed out');
-    
-    if (window.currentUser) {
-      window.currentUser.email = null;
-      window.currentUser.wallet = 0;
-      window.currentUser.isLoggedIn = false;
-    }
-    
-    window.updateWalletDisplay();
+    if (typeof window.clearShopAccount === 'function') window.clearShopAccount();
   }
 });
 

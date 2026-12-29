@@ -207,6 +207,7 @@
         }
 
         /* Fix containers on mobile only */
+        body.nm-light #walletDisplay button .btn-text { display: inline !important; }
         @media (max-width: 1279px) {
             .max-w-7xl, .max-w-4xl, .max-w-5xl, .max-w-2xl {
                 width: 100% !important;
@@ -1787,7 +1788,7 @@ async function submitClaim(type) {
     </div>
 
     <!-- DOWNLOAD MODAL -->
-    <div id="downloadModal" class="modal">
+    <div id="downloadModal" class="modal" style="z-index:11010 !important;">
         <div class="modal-content" style="text-align:center;">
             <span class="close-modal" onclick="closeDownloadModal()">&times;</span>
             <!-- Success mark. Was the U+2714 emoji, which Windows renders
@@ -1804,7 +1805,7 @@ async function submitClaim(type) {
                           stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
-            <h2>Purchase Successful!</h2>
+            <h2 id="downloadModalTitle">Purchase Successful!</h2>
             <p id="downloadVideoTitle" style="color:#666;margin-bottom:20px;"></p>
             <a id="downloadLink" href="#" target="_blank"
                 style="display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#F97316;color:white;padding:15px 40px;text-decoration:none;border-radius:8px;font-weight:bold;margin:20px 0; transition: background 0.2s;">
@@ -1813,7 +1814,8 @@ async function submitClaim(type) {
                 </svg>
                 Download High-Res File
             </a>
-            <p style="font-size:14px;color:#999;">A download link has also been sent to your email.</p>
+            <p style="font-size:14px;color:#666;margin-bottom:10px;">Large files: Google may say it can't scan the file for viruses. Click <strong>Download anyway</strong> to continue.</p>
+            <p style="font-size:14px;color:#666;">You can also download it any time from My Purchases.</p>
         </div>
     </div>
 
@@ -2124,8 +2126,8 @@ async function submitClaim(type) {
     
   
     <script src="js/config.js"></script>
-    <script type="module" src="js/auth.js?v=3"></script>
-    <script src="js/wallet.js?v=16"></script>
+    <script type="module" src="js/auth.js?v=4"></script>
+    <script src="js/wallet.js?v=17"></script>
     <script src="js/videos.js?v=22"></script>
     <script src="js/modals.js?v=13"></script>
 
