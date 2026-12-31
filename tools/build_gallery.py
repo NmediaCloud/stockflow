@@ -508,11 +508,11 @@ def page_shell(*, title, desc, canonical, og_image, breadcrumb, body, extra_grap
   <meta property="og:site_name" content="Stockflow.media">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{rel}assets/SF_Favicon.webp">
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css?v=4">
   <link rel="stylesheet" href="/css/theme.css?v=4">
   <link rel="stylesheet" href="{rel}gallery/gallery.css?v=6">
   <link rel="stylesheet" href="{rel}gallery/shop.css?v=3">
+  <link rel="stylesheet" href="/css/tailwind.css?v=1">
   <script src="/gallery/shop.js?v=9" defer></script>
   <script type="application/ld+json">{ld}</script>
 </head>
