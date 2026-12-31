@@ -187,6 +187,36 @@ let searchState = { query: null, words: [], hits: null, exact: true };
 function searchWords(text) {
     return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
+function shortFileName(name) {
+    let s = String(name || '').trim();
+    s = s.replace(/\.[A-Za-z0-9]{2,5}$/i, '');
+    s = s.replace(/^\d{8}_\d{3,6}_/i, '');
+    s = s.replace(/_+(?:jpe?g|png|webp|mp4|mov|tiff?)(?:_+ups)?_*$/i, '');
+    s = s.replace(/_\d{3,5}x\d{3,5}(?=_|$)/gi, '');
+    return s.replace(/^[_ ]+|[_ ]+$/g, '');
+}
+function fileSearchText(v) {
+    if (v._ft === undefined) {
+        Object.defineProperty(v, '_ft', { value: ` ${searchWords(v.file).join(' ')} ` });
+    }
+    return v._ft;
+}
+function fileNameHits(query) {
+    const words = searchWords(shortFileName(query));
+    if (words.length < 2) return null;
+    const joined = ` ${words.join(' ')} `;
+    const prefix = ` ${words.join(' ')}`;
+    const exact = new Map();
+    const hits = new Map();
+    for (const v of allVideos) {
+        const line = fileSearchText(v);
+        if (line.length <= 2) continue;
+        if (line === joined) exact.set(v, 3);
+        else if (line.includes(prefix)) hits.set(v, 3);
+    }
+    if (exact.size) return exact;
+    return hits.size ? hits : null;
+}
 function searchTexts(v) {
     if (!v._st) {
         const line = (...parts) => ` ${searchWords(parts.join(' ')).join(' ')} `;
@@ -207,6 +237,18 @@ function runSearch(query) {
     if (named) words = searchWords(named);
     const st = { query, count: allVideos.length, words, hits: null, exact: true };
     if (words.length) {
+        const rawQuery = String(query || '').trim();
+        const isFileId = /^\d{8}_\d{3,6}$/.test(rawQuery);
+        const hasUnderscore = rawQuery.includes('_');
+        if (hasUnderscore && !isFileId) {
+            const fh = fileNameHits(rawQuery);
+            if (fh) {
+                st.hits = fh;
+                st.exact = true;
+                searchState = st;
+                return st;
+            }
+        }
         // one word in its usual forms: cake, cakes / dishes, dish / berries, berry
         const own = words.map(wordForms);
         const forms = own.map((f, i) => f.concat(sameWords(words[i])));
@@ -234,6 +276,17 @@ function runSearch(query) {
         let r = collect(whole);
         // nothing with the whole words: the visitor may still be typing
         if (!r.hits.size && words[words.length - 1].length > 2) r = collect((t, i) => whole(t, i) || (i === words.length - 1 && start(t, i)), 0);
+        // a file name typed with spaces (Wedding Dresses V 17) also wins over matches found only in the tags
+        const likeFileName = /(^|[\s-])[svw][\s-]?\d/i.test(rawQuery);
+        if ((!r.hits.size || (likeFileName && !r.strong)) && !hasUnderscore && !isFileId && /\d/.test(rawQuery)) {
+            const fh = fileNameHits(rawQuery);
+            if (fh) {
+                st.hits = fh;
+                st.exact = true;
+                searchState = st;
+                return st;
+            }
+        }
         st.hits = r.hits;
         st.exact = r.strong;             // found only in the tags = related, not what was asked for
         if (!r.hits.size && words.length > 1) {
@@ -623,6 +676,7 @@ async function loadVideosFromSheet() {
             const video = {
                 id: (row[0] || '').toString().trim(),
                 title: (row[1] || '').toString().trim(),
+                file: shortFileName(hrFileName),
                 category: (row[2] || '').toString().trim(),
                 subcategory: (row[3] || '').toString().trim(),
                 sub: (row[4] || '').toString().trim(),

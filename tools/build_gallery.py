@@ -130,6 +130,15 @@ def is_video(url: str) -> bool:
     return (url or "").split("?")[0].lower().endswith(VIDEO_EXTS)
 
 
+def short_file_name(name: str) -> str:
+    s = (name or "").strip()
+    s = re.sub(r"\.[A-Za-z0-9]{2,5}$", "", s, flags=re.I)
+    s = re.sub(r"^\d{8}_\d{3,6}_", "", s, flags=re.I)
+    s = re.sub(r"_+(?:jpe?g|png|webp|mp4|mov|tiff?)(?:_+ups)?_*$", "", s, flags=re.I)
+    s = re.sub(r"_\d{3,5}x\d{3,5}(?=_|$)", "", s, flags=re.I)
+    return s.strip("_ ")
+
+
 def _pub(url: str) -> str:
     """storage.cloud.google.com is the LOGIN-GATED console host (302 → sign-in), so
     <video>/<img> and VideoObject.contentUrl can't be fetched by Google or logged-out
@@ -351,6 +360,7 @@ def load_assets(rows):
         }
         m = re.search(r"_([^_]+)_\.[a-z0-9]+$", (r.get("HighRes_Filename") or "").strip(), re.I)
         a["filefmt"] = m.group(1) if m else ""
+        a["file"] = short_file_name(r.get("HighRes_Filename") or "")
         a["facts"] = clip_facts(fid, a["video"])
         a["sec"] = clip_seconds(fid, a["video"])
         tree.setdefault(cat, OrderedDict()).setdefault(sub, []).append(a)
@@ -503,7 +513,7 @@ def page_shell(*, title, desc, canonical, og_image, breadcrumb, body, extra_grap
   <link rel="stylesheet" href="/css/theme.css?v=4">
   <link rel="stylesheet" href="{rel}gallery/gallery.css?v=6">
   <link rel="stylesheet" href="{rel}gallery/shop.css?v=3">
-  <script src="/gallery/shop.js?v=8" defer></script>
+  <script src="/gallery/shop.js?v=9" defer></script>
   <script type="application/ld+json">{ld}</script>
 </head>
 <body>
@@ -574,9 +584,10 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
     chips = "".join(f"<span>{esc(shown(k.strip()))}</span>"
                     for k in (a["keywords"] or "").split(",") if k.strip())
     facts = a["facts"]
+    file_style = ' style="overflow-wrap:anywhere"'
     meta_rows = "".join(
-        f"<tr><td>{esc(k)}</td><td>{esc(v)}</td></tr>"
-        for k, v in (("Asset ID", a["id"]), ("Resolution", a["res"]),
+        f'<tr><td>{esc(k)}</td><td{file_style if k == "File name" else ""}>{esc(v)}</td></tr>'
+        for k, v in (("Asset ID", a["id"]), ("File name", a.get("file", "")), ("Resolution", a["res"]),
                      ("Format", a["fmt"].upper()), ("Type", "Video" if a["video"] else "Image"),
                      ("Length", facts.get("len")),
                      ("Frame rate", f"{facts['fps']} fps" if facts.get("fps") else ""),
@@ -600,7 +611,9 @@ def asset_body(a, cat, cat_url, sub, sub_url, related):
     # Full SPA-shaped video object so js/modals.js openModal() renders the SAME
     # purchase modal as the storefront (wallet.js handlePurchase reads it too)
     asset_json = json.dumps({
-        "id": a["id"], "title": a["title"], "price": a["price"] or "1",
+        "id": a["id"], "title": a["title"],
+        **({"file": a["file"]} if a.get("file") else {}),
+        "price": a["price"] or "1",
         "category": cat, "subcategory": sub, "sub": a["leaf"],
         "description": a["desc"], "thumbnail": a["thumb"], "preview": a["preview"],
         "format": a["fmt"], "resolution": a["res"], "tags": shown_tags(a["keywords"]),
@@ -964,6 +977,7 @@ def write_assets_json(rows):
         if not (fid and title and thumb and preview):
             continue
         hr_name = (r.get("HighRes_Filename") or "").strip()
+        short_name = short_file_name(hr_name)
         m = re.search(r"_([^_]+)_\.[a-z0-9]+$", hr_name, re.I)
         try:
             price = float((r.get("Price") or "").strip())
@@ -973,6 +987,7 @@ def write_assets_json(rows):
         out.append({
             "id": fid,
             "title": _deemdash(title),      # Sheet name: search and order records use it
+            **({"file": short_name} if short_name else {}),
             "seo_title": titles[fid],       # what cards and the pop-up show
             "category": (r.get("Category") or "").strip(),
             "subcategory": sub,

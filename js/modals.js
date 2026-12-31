@@ -114,6 +114,16 @@ function openModal(video) {
     const factsEl = document.getElementById('modalClipFacts'), madeEl = document.getElementById('modalMade');
     if (factsEl) factsEl.innerText = [video.len, video.fps && `${video.fps} fps`, video.mb && `${video.mb} MB`].filter(Boolean).join(' · ');
     if (madeEl) madeEl.style.display = /\.(mp4|mov|m4v|webm)$/i.test((video.preview || '').split('?')[0]) ? '' : 'none';
+    const fileEl = document.getElementById('modalFile');
+    if (fileEl) {
+        if (video.file) {
+            fileEl.innerText = 'File name: ' + video.file;
+            fileEl.style.display = '';
+        } else {
+            fileEl.innerText = '';
+            fileEl.style.display = 'none';
+        }
+    }
 
     // --- Area 2 Mount: File Format Display (Raw String from Sheet) ---
     const fileFormatEl = document.getElementById('modalFileFormat');
